@@ -1,0 +1,359 @@
+{% extends "core/base_internal.html" %}
+{% load humanize %}
+
+{% block title %}Accounts | MERA MIS{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Accounts Workflow</h2>
+      <p class="text-muted mb-0">Accounts batching, payment preparation, and batch processing.</p>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div style="margin-bottom:20px;">
+    {% for message in messages %}
+      <div style="
+        padding:14px 16px;
+        border-radius:10px;
+        margin-bottom:10px;
+        font-weight:600;
+        border:2px solid
+          {% if message.tags == 'success' %}#86efac{% elif message.tags == 'error' %}#fca5a5{% elif message.tags == 'warning' %}#fcd34d{% else %}#93c5fd{% endif %};
+        background:
+          {% if message.tags == 'success' %}#f0fdf4{% elif message.tags == 'error' %}#fef2f2{% elif message.tags == 'warning' %}#fffbeb{% else %}#eff6ff{% endif %};
+        color:
+          {% if message.tags == 'success' %}#166534{% elif message.tags == 'error' %}#991b1b{% elif message.tags == 'warning' %}#92400e{% else %}#1d4ed8{% endif %};
+      ">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="memo-dashboard-section">
+    <div class="memo-memo-block-title">Accounts Action</div>
+    <div class="memo-section-subtitle">Approved travel requests, payment requests, prepared payments, and batches awaiting Accounts processing.</div>
+
+<div class="memo-table-card">
+  <div class="memo-block-title">Payment Requests</div>
+
+  {% if pending_payment_requests %}
+    <div class="table-responsive">
+      <table class="memo-table">
+        <thead>
+          <tr>
+            <th>Memo Reference</th>
+            <th>Subject</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Created</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for req in pending_payment_requests %}
+          <tr>
+            <td class="memo-ref">{{ req.memo.reference }}</td>
+            <td>{{ req.memo.subject }}</td>
+            <td>{{ req.requested_amount|intcomma }}</td>
+            <td>
+              <span class="memo-status status-submitted">
+                {{ req.get_status_display }}
+              </span>
+            </td>
+            <td>{{ req.created_at|date:"d M Y H:i" }}</td>
+            <td>
+              <form method="post" action="{% url 'accounts:index' %}">
+                {% csrf_token %}
+                <input type="hidden" name="form_name" value="prepare_payment_request">
+                <input type="hidden" name="request_id" value="{{ req.id }}">
+                <button class="btn btn-solid">Prepare</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="memo-empty">
+      <h6>No payment requests</h6>
+      <p class="mb-0">No approved payment requests awaiting action.</p>
+    </div>
+  {% endif %}
+</div>
+
+<div class="memo-table-card">
+
+<div class="memo-block-title">Prepared Payments</div>
+
+<form method="post" action="{% url 'accounts:index' %}">
+  {% csrf_token %}
+  <input type="hidden" name="form_name" value="create_prepared_payments_batch">
+  {% if prepared_payment_lines %}
+    <table class="memo-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Source</th>
+          <th>Reference</th>
+          <th>Description</th>
+          <th>Beneficiary</th>
+          <th>Amount</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for line in prepared_payment_lines %}
+        <tr>
+          <td><input type="checkbox" name="prepared_line_ids" value="{{ line.id }}"></td>
+          <td>{{ line.get_source_type_display }}</td>
+          <td>
+            <span class="memo-ref">
+              {{ line.payment_request.memo.reference|default:"—" }}
+            </span>
+          </td>
+          <td>
+              {{ line.description|default:"No description provided" }}
+          </td>
+          <td>{{ line.beneficiary_name|default:"—" }}</td>
+          <td class="money">{{ line.amount|intcomma }}</td>
+            <td>
+               <span class="batch-chip batch-open">
+                {{ line.get_status_display }}
+               </span>
+            </td>
+           <td>
+             <a href="{% url 'accounts:split_payment' line.id %}" class="btn-soft">
+               Split
+             </a>
+            </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="margin-top:14px;">
+      <button class="btn-strong">Add Selected to Batch</button>
+    </div>
+    </form>
+  {% else %}
+    <div class="empty-box">No prepared payments yet.</div>
+  {% endif %}
+</div>
+
+<div class="memo-table-card">
+  <div class="memo-block-title">Needs Action</div>
+  {% if needs_action %}
+    <form method="post" action="{% url 'accounts:index' %}">
+      {% csrf_token %}
+      <input type="hidden" name="form_name" value="create_accounts_batch">
+
+      <table class="memo-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Reference</th>
+            <th>Purpose</th>
+            <th>Travellers</th>
+            <th>Transport</th>
+            <th>Grand Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for travel in needs_action %}
+          <tr>
+            <td><input type="checkbox" name="travel_ids" value="{{ travel.id }}"></td>
+            <td>
+              <strong>{{ travel.reference }}</strong><br>
+              <span class="muted-small">{{ travel.created_at|date:"d M Y" }}</span>
+            </td>
+            <td>{{ travel.purpose|default:"—" }}</td>
+            <td>{{ travel.travellers.count }}</td>
+            <td class="money">{{ travel.estimated_transport_cost|intcomma }}</td>
+            <td class="money">{{ travel.grand_total|intcomma }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div style="margin-top:14px;">
+        <button class="btn-strong">Create Accounts Batch</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="empty-box">No approved travel requests are waiting for Accounts batching.</div>
+  {% endif %}
+</div>
+
+<div class="memo-table-card">
+  <div class="memo-block-title">Open Batches</div>
+  {% if open_batches %}
+    <table class="memo-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Status</th>
+          <th>Allowances</th>
+          <th>Hotel</th>
+          <th>Transport</th>
+          <th>Grand Total</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for batch in open_batches %}
+        <tr>
+          <td>
+            <strong>{{ batch.reference }}</strong><br>
+            <span class="muted-small">{{ batch.created_at|date:"d M Y H:i" }}</span>
+          </td>
+          <td><span class="batch-chip batch-open">{{ batch.get_status_display }}</span></td>
+          <td class="money">{{ batch.total_allowances|intcomma }}</td>
+          <td class="money">{{ batch.total_hotel_cost|intcomma }}</td>
+          <td class="money">{{ batch.total_transport_cost|intcomma }}</td>
+          <td class="money">{{ batch.grand_total|intcomma }}</td>
+          <td><a href="{% url 'accounts:batch_detail' batch.id %}" class="btn-soft">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-box">No open Accounts batches.</div>
+  {% endif %}
+</div>
+
+<div class="memo-table-card">
+  <div class="memo-block-title">Processed Batches</div>
+  {% if processed_batches %}
+    <table class="memo-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Status</th>
+          <th>Grand Total</th>
+          <th>Processed By</th>
+          <th>Processed At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for batch in processed_batches %}
+        <tr>
+          <td><strong>{{ batch.reference }}</strong></td>
+          <td><span class="batch-chip batch-processed">{{ batch.get_status_display }}</span></td>
+          <td class="money">{{ batch.grand_total|intcomma }}</td>
+          <td>{{ batch.processed_by|default:"—" }}</td>
+          <td>{{ batch.processed_at|default:"—" }}</td>
+          <td><a href="{% url 'accounts:batch_detail' batch.id %}" class="btn-soft">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-box">No processed Accounts batches yet.</div>
+  {% endif %}
+</div>
+
+<div class="memo-table-card">
+  <div class="memo-block-title">Meeting Attendance Pending Review</div>
+  {% if attendance_pending_reviews %}
+    <table class="memo-table">
+      <thead>
+        <tr>
+          <th>Meeting Title</th>
+          <th>Meeting Date</th>
+          <th>Travel</th>
+          <th>Completed At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for review in attendance_pending_reviews %}
+        <tr>
+          <td>
+            <strong>{{ review.attendance_register.title }}</strong>
+          </td>
+          <td>{{ review.attendance_register.meeting_date }}</td>
+          <td>
+            {% if review.attendance_register.travel_request %}
+              {{ review.attendance_register.travel_request.reference }}
+            {% else %}
+              Standalone
+            {% endif %}
+          </td>
+          <td>{{ review.attendance_register.completed_at|default:"—" }}</td>
+          <td>
+            <a href="{% url 'accounts:attendance_review_detail' review.id %}" class="btn-soft">Open</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-box">No completed attendance registers are awaiting Accounts review.</div>
+  {% endif %}
+</div>
+
+<div class="memo-table-card">
+  <div class="memo-block-title">Meeting Attendance Reviewed</div>
+  {% if attendance_reviewed %}
+    <table class="memo-table">
+      <thead>
+        <tr>
+          <th>Meeting Title</th>
+          <th>Meeting Date</th>
+          <th>Travel</th>
+          <th>Reviewed By</th>
+          <th>Reviewed At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for review in attendance_reviewed %}
+        <tr>
+          <td>
+            <strong>{{ review.attendance_register.title }}</strong>
+          </td>
+          <td>{{ review.attendance_register.meeting_date }}</td>
+          <td>
+            {% if review.attendance_register.travel_request %}
+              {{ review.attendance_register.travel_request.reference }}
+            {% else %}
+              Standalone
+            {% endif %}
+          </td>
+          <td>{{ review.reviewed_by|default:"—" }}</td>
+          <td>{{ review.reviewed_at|default:"—" }}</td>
+          <td>
+            <a href="{% url 'accounts:attendance_review_detail' review.id %}" class="btn-soft">Open</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-box">No attendance registers have been reviewed by Accounts yet.</div>
+  {% endif %}
+</div>
+
+<div class="memo-table-card">
+  <div class="section-head">
+    <div>
+      <h2 class="memo-block-title">Accounts Areas</h2>
+      <p class="section-sub">Master data and setup pages used by Accounts.</p>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:12px;">
+    <a href="{% url 'accounts:supplier_list' %}" class="btn-soft" style="text-align:left;">
+      Supplier Management
+    </a>
+  </div>
+</div>
+
+{% endblock %}

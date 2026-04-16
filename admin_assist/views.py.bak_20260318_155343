@@ -1,0 +1,211 @@
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
+from .models import Hotel, EmployeeHotelPreference
+from .models import District, Hotel, HotelGrade
+
+
+def index(request):
+    return render(request, "admin_assist/index.html")
+
+def _all_grades():
+    return [f"M{i}" for i in range(1, 11)]
+
+def hotel_list(request):
+    hotels = (
+        Hotel.objects.select_related("district")
+        .prefetch_related("grade_rules")
+        .all()
+        .order_by("district__name", "name")
+    )
+    districts = District.objects.filter(is_active=True).order_by("name")
+    grades = _all_grades()
+
+    return render(request, "admin_assist/hotel_list.html", {
+        "hotels": hotels,
+        "districts": districts,
+        "grades": grades,
+    })
+
+
+def hotel_create(request):
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        district_id = request.POST.get("district", "").strip()
+        price_raw = request.POST.get("price_per_night", "").strip()
+        selected_grades = request.POST.getlist("grades")
+
+        if not name:
+            messages.error(request, "Hotel name is required.")
+            return redirect("admin_assist:hotel_list")
+
+        if not district_id:
+            messages.error(request, "District is required.")
+            return redirect("admin_assist:hotel_list")
+
+        try:
+            district = District.objects.get(id=district_id, is_active=True)
+        except District.DoesNotExist:
+            messages.error(request, "Select a valid district.")
+            return redirect("admin_assist:hotel_list")
+
+        try:
+            price_per_night = Decimal(price_raw.replace(",", ""))
+        except (InvalidOperation, AttributeError):
+            messages.error(request, "Enter a valid hotel price.")
+            return redirect("admin_assist:hotel_list")
+
+        hotel, created = Hotel.objects.get_or_create(
+            name=name,
+            location=district.name,
+            defaults={
+                "district": district,
+                "price_per_night": price_per_night,
+                "is_active": True,
+            },
+        )
+
+        if not created:
+            hotel.district = district
+            hotel.location = district.name
+            hotel.price_per_night = price_per_night
+            hotel.is_active = True
+            hotel.save()
+
+        HotelGrade.objects.filter(hotel=hotel).delete()
+        for grade in selected_grades:
+            if grade.strip():
+                HotelGrade.objects.create(
+                    hotel=hotel,
+                    grade=grade.strip(),
+                    authorized_level="",
+                )
+
+        if created:
+            messages.success(request, f"{hotel.name} added successfully.")
+        else:
+            messages.success(request, f"{hotel.name} already existed and was updated.")
+
+    return redirect("admin_assist:hotel_list")
+
+
+def hotel_update(request, hotel_id):
+    hotel = get_object_or_404(Hotel, id=hotel_id)
+
+    if request.method == "POST":
+        name = request.POST.get("name", "").strip()
+        district_id = request.POST.get("district", "").strip()
+        price_raw = request.POST.get("price_per_night", "").strip()
+        selected_grades = request.POST.getlist("grades")
+
+        if not name:
+            messages.error(request, "Hotel name is required.")
+            return redirect("admin_assist:hotel_list")
+
+        if not district_id:
+            messages.error(request, "District is required.")
+            return redirect("admin_assist:hotel_list")
+
+        try:
+            district = District.objects.get(id=district_id, is_active=True)
+        except District.DoesNotExist:
+            messages.error(request, "Select a valid district.")
+            return redirect("admin_assist:hotel_list")
+
+        try:
+            price_per_night = Decimal(price_raw.replace(",", ""))
+        except (InvalidOperation, AttributeError):
+            messages.error(request, "Enter a valid hotel price.")
+            return redirect("admin_assist:hotel_list")
+
+        hotel.name = name
+        hotel.district = district
+        hotel.location = district.name
+        hotel.price_per_night = price_per_night
+        hotel.save()
+
+        HotelGrade.objects.filter(hotel=hotel).delete()
+        for grade in selected_grades:
+            if grade.strip():
+                HotelGrade.objects.create(
+                    hotel=hotel,
+                    grade=grade.strip(),
+                    authorized_level="",
+                )
+
+        messages.success(request, f"{hotel.name} updated successfully.")
+
+    return redirect("admin_assist:hotel_list")
+
+
+def hotel_toggle_active(request, hotel_id):
+    hotel = get_object_or_404(Hotel, id=hotel_id)
+
+    if request.method == "POST":
+        hotel.is_active = not hotel.is_active
+        hotel.save(update_fields=["is_active"])
+        status = "activated" if hotel.is_active else "deactivated"
+        messages.success(request, f"{hotel.name} {status} successfully.")
+
+    return redirect("admin_assist:hotel_list")
+
+from django.contrib.auth import get_user_model
+from django.shortcuts import render, redirect
+from django.contrib import messages
+
+User = get_user_model()
+
+def employee_preferences(request):
+    users = User.objects.all().order_by("first_name", "last_name", "username")
+
+    city_config = [
+        {"key": "BLANTYRE", "label": "Blantyre", "location": "Blantyre"},
+        {"key": "LILONGWE", "label": "Lilongwe", "location": "Lilongwe"},
+        {"key": "MZUZU", "label": "Mzuzu", "location": "Mzuzu"},
+    ]
+
+    sections = []
+
+    for city in city_config:
+        rows = []
+        city_hotels = Hotel.objects.filter(
+            is_active=True,
+            location__iexact=city["location"],
+        ).order_by("name")
+
+        for user in users:
+            pref, _ = EmployeeHotelPreference.objects.get_or_create(
+                user=user,
+                city=city["key"],
+            )
+            rows.append(pref)
+
+        sections.append({
+            "key": city["key"],
+            "label": city["label"],
+            "rows": rows,
+            "hotels": city_hotels,
+        })
+
+    context = {
+        "sections": sections,
+    }
+    return render(request, "admin_assist/employee_preferences.html", context)
+
+def employee_preferences_update(request, preference_id):
+    if request.method == "POST":
+        pref = EmployeeHotelPreference.objects.get(id=preference_id)
+
+        h1 = request.POST.get("hotel_1")
+        h2 = request.POST.get("hotel_2")
+        h3 = request.POST.get("hotel_3")
+
+        pref.preferred_hotel_1 = Hotel.objects.filter(id=h1).first() if h1 else None
+        pref.preferred_hotel_2 = Hotel.objects.filter(id=h2).first() if h2 else None
+        pref.preferred_hotel_3 = Hotel.objects.filter(id=h3).first() if h3 else None
+        pref.save()
+
+        messages.success(request, f"{pref.user.get_full_name() or pref.user.username} preferences for {pref.get_city_display()} updated successfully.")
+
+    return redirect("admin_assist:employee_preferences")

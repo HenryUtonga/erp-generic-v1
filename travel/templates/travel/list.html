@@ -1,0 +1,270 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Travel Workflow{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Travel Workflow</h2>
+      <p class="text-muted mb-0">Travel applications linked to approved travel memos</p>
+    </div>
+
+    <div>
+      <a href="{% url 'travel:create' %}" class="btn btn-solid">
+        + Create Travel
+      </a>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div style="margin-bottom:20px;">
+    {% for message in messages %}
+      <div style="
+        padding:14px 16px;
+        border-radius:10px;
+        margin-bottom:10px;
+        font-weight:600;
+        border:2px solid
+          {% if message.tags == 'success' %}#86efac{% elif message.tags == 'error' %}#fca5a5{% elif message.tags == 'warning' %}#fcd34d{% else %}#93c5fd{% endif %};
+        background:
+          {% if message.tags == 'success' %}#f0fdf4{% elif message.tags == 'error' %}#fef2f2{% elif message.tags == 'warning' %}#fffbeb{% else %}#eff6ff{% endif %};
+        color:
+          {% if message.tags == 'success' %}#166534{% elif message.tags == 'error' %}#991b1b{% elif message.tags == 'warning' %}#92400e{% else %}#1d4ed8{% endif %};
+      ">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if is_endorser or is_approver %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Travel Action</div>
+    <div class="memo-section-subtitle">Travel requests awaiting your action and travel requests you have already processed.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Needs Action</div>
+
+      {% if needs_action %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th style="width:160px;">Reference</th>
+              <th style="width:160px;">Memo</th>
+              <th>Subject</th>
+              <th>Purpose</th>
+              <th style="width:180px;">Team Leader</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:170px;">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for travel in needs_action %}
+            <tr>
+              <td>
+                <a class="memo-ref" href="{% url 'travel:detail' travel.id %}">
+                  {{ travel.reference }}
+                </a>
+              </td>
+              <td>{{ travel.memo.reference }}</td>
+              <td>{{ travel.memo.subject|default:travel.purpose_of_travel|truncatechars:80 }}</td>
+              <td>{{ travel.purpose_of_travel|truncatechars:80 }}</td>
+              <td>
+                {% if travel.team_leader %}
+                  {{ travel.team_leader.get_full_name|default:travel.team_leader.username }}
+                {% else %}
+                  {{ travel.team_leader_name|default:"—" }}
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ travel.status|lower }}">
+                  {{ travel.get_status_display }}
+                </span>
+              </td>
+              <td>{{ travel.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No travel requests need action</h6>
+        <p class="mb-0">There are currently no travel requests assigned to you for action.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Completed</div>
+
+      {% if actioned %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th style="width:160px;">Reference</th>
+              <th style="width:160px;">Memo</th>
+              <th>Subject</th>
+              <th>Purpose</th>
+              <th style="width:180px;">Team Leader</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:170px;">Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for travel in actioned %}
+            <tr>
+              <td>
+                <a class="memo-ref" href="{% url 'travel:detail' travel.id %}">
+                  {{ travel.reference }}
+                </a>
+              </td>
+              <td>{{ travel.memo.reference }}</td>
+              <td>{{ travel.memo.subject|default:travel.purpose_of_travel|truncatechars:80 }}</td>
+              <td>{{ travel.purpose_of_travel|truncatechars:80 }}</td>
+              <td>
+                {% if travel.team_leader %}
+                  {{ travel.team_leader.get_full_name|default:travel.team_leader.username }}
+                {% else %}
+                  {{ travel.team_leader_name|default:"—" }}
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ travel.status|lower }}">
+                  {{ travel.get_status_display }}
+                </span>
+              </td>
+              <td>{{ travel.updated_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No processed travels yet</h6>
+        <p class="mb-0">Travel requests you endorse, approve or reject will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">My Travels</div>
+    <div class="memo-section-subtitle">Travel requests you created, separated by those still in progress and those completed.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">In Progress</div>
+
+      {% if my_in_progress %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th style="width:160px;">Reference</th>
+              <th style="width:160px;">Memo</th>
+              <th>Subject</th>
+              <th>Purpose</th>
+              <th style="width:180px;">Current Holder</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:170px;">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for travel in my_in_progress %}
+            <tr>
+              <td>
+                <a class="memo-ref" href="{% url 'travel:detail' travel.id %}">
+                  {{ travel.reference }}
+                </a>
+              </td>
+              <td>{{ travel.memo.reference }}</td>
+              <td>{{ travel.memo.subject|default:travel.purpose_of_travel|truncatechars:80 }}</td>
+              <td>{{ travel.purpose_of_travel|truncatechars:80 }}</td>
+              <td>
+                {% if travel.current_holder %}
+                  {{ travel.current_holder.get_full_name|default:travel.current_holder.username }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ travel.status|lower }}">
+                  {{ travel.get_status_display }}
+                </span>
+              </td>
+              <td>{{ travel.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No travels in progress</h6>
+        <p class="mb-0">Your active travel requests will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">My Completed Travels</div>
+
+      {% if my_completed %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th style="width:160px;">Reference</th>
+              <th style="width:160px;">Memo</th>
+              <th>Subject</th>
+              <th>Purpose</th>
+              <th style="width:180px;">Final Holder</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:170px;">Completed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for travel in my_completed %}
+            <tr>
+              <td>
+                <a class="memo-ref" href="{% url 'travel:detail' travel.id %}">
+                  {{ travel.reference }}
+                </a>
+              </td>
+              <td>{{ travel.memo.reference }}</td>
+              <td>{{ travel.memo.subject|default:travel.purpose_of_travel|truncatechars:80 }}</td>
+              <td>{{ travel.purpose_of_travel|truncatechars:80 }}</td>
+              <td>
+                {% if travel.current_holder %}
+                  {{ travel.current_holder.get_full_name|default:travel.current_holder.username }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ travel.status|lower }}">
+                  {{ travel.get_status_display }}
+                </span>
+              </td>
+              <td>{{ travel.updated_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No completed travels yet</h6>
+        <p class="mb-0">Approved and rejected travel requests you created will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

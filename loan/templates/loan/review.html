@@ -1,0 +1,367 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Loan {{ loan.reference }} | MERA MIS{% endblock %}
+
+{% block content %}
+<style>
+.memo-wrapper{
+max-width:1100px;
+margin:auto;
+}
+
+.memo-card{
+border:1px solid #e6eaee;
+border-radius:14px;
+background:white;
+padding:32px;
+margin-bottom:20px;
+}
+
+.memo-grid{
+display:grid;
+grid-template-columns:180px 1fr;
+gap:14px 20px;
+align-items:start;
+}
+
+.memo-label{
+font-weight:600;
+color:#374151;
+font-size:.95rem;
+}
+
+.memo-display{
+background:#ffffff;
+border:1px solid #d6dbe1;
+border-radius:8px;
+padding:10px 12px;
+min-height:42px;
+display:flex;
+align-items:center;
+width:100%;
+}
+
+.memo-meta-grid{
+display:grid;
+grid-template-columns:repeat(3, 1fr);
+gap:16px;
+margin-bottom:22px;
+}
+
+.memo-meta-card{
+background:#ffffff;
+border:1px solid #e6eaee;
+border-radius:10px;
+padding:14px 16px;
+}
+
+.memo-meta-title{
+font-size:.78rem;
+font-weight:700;
+text-transform:uppercase;
+color:#6b7280;
+margin-bottom:6px;
+}
+
+.memo-meta-value{
+font-size:1rem;
+font-weight:600;
+color:#111827;
+}
+
+.workflow-banner{
+display:flex;
+justify-content:space-between;
+align-items:center;
+background:#ffffff;
+border:1px solid #e6eaee;
+border-radius:12px;
+padding:16px 18px;
+margin-bottom:18px;
+}
+
+.workflow-role-chip{
+padding:6px 12px;
+border-radius:999px;
+font-size:12px;
+font-weight:700;
+background:#f8fafc;
+border:1px solid #dbe4ee;
+}
+
+.memo-actions{
+margin-top:20px;
+display:flex;
+gap:10px;
+}
+
+.memo-form-row{
+margin-bottom:18px;
+}
+
+.memo-form-row label{
+display:block;
+font-weight:600;
+margin-bottom:8px;
+color:#374151;
+}
+
+.memo-form-row input,
+.memo-form-row textarea{
+width:100%;
+border:1px solid #d6dbe1;
+border-radius:8px;
+padding:10px 12px;
+min-height:42px;
+background:#fff;
+}
+
+.memo-form-row textarea{
+min-height:120px;
+}
+
+.memo-help{
+font-size:12px;
+color:#6b7280;
+margin-top:6px;
+}
+
+.memo-section{
+background:#fbfcfd;
+border:1px solid #e6eaee;
+border-radius:12px;
+padding:22px;
+margin-bottom:24px;
+}
+
+.memo-section-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:18px;
+border-bottom:1px solid #e9edf2;
+padding-bottom:10px;
+}
+
+.memo-section-title{
+font-weight:700;
+font-size:1.05rem;
+color:#1f2937;
+}
+
+.memo-section-badge{
+font-size:11px;
+font-weight:600;
+letter-spacing:.3px;
+text-transform:uppercase;
+background:#f2f5f8;
+border:1px solid #e4e8ec;
+padding:4px 10px;
+border-radius:999px;
+color:#6b7280;
+}
+
+.memo-table-wrap{
+overflow-x:auto;
+border:1px solid #e6eaee;
+border-radius:10px;
+background:#fff;
+}
+
+.memo-table{
+width:100%;
+border-collapse:collapse;
+font-size:.95rem;
+}
+
+.memo-table th,
+.memo-table td{
+padding:12px 14px;
+border-bottom:1px solid #eef2f6;
+vertical-align:top;
+text-align:left;
+}
+
+.memo-table th{
+background:#f8fafc;
+font-weight:700;
+color:#374151;
+}
+
+.memo-table tr:last-child td{
+border-bottom:none;
+}
+
+</style>
+
+<div class="container-fluid py-4">
+  <div class="memo-wrapper">
+
+    <h2 style="font-weight:700">Loan Review</h2>
+    <p style="color:#6b7280;margin-bottom:24px">
+      Reference: <strong>{{ loan.reference }}</strong>
+    </p>
+
+    <!-- WORKFLOW BANNER -->
+    <div class="workflow-banner">
+        <div>
+            <div style="font-size:.8rem;color:#6b7280;">Current Status</div>
+            <div style="font-weight:700;">{{ loan.status }}</div>
+        </div>
+
+        <div class="workflow-role-chip">
+            {{ loan.current_group }}
+        </div>
+    </div>
+
+    <!-- META -->
+    <div class="memo-meta-grid">
+        <div class="memo-meta-card">
+            <div class="memo-meta-title">Applicant</div>
+            <div class="memo-meta-value">{{ loan.applicant_full_name }}</div>
+        </div>
+
+        <div class="memo-meta-card">
+            <div class="memo-meta-title">Loan Type</div>
+            <div class="memo-meta-value">{{ loan.loan_type.name }}</div>
+        </div>
+
+        <div class="memo-meta-card">
+            <div class="memo-meta-title">Requested Amount</div>
+            <div class="memo-meta-value">{{ loan.requested_amount }}</div>
+        </div>
+    </div>
+
+    <!-- DETAILS -->
+    <div class="memo-card">
+        <div class="memo-grid">
+
+            <div class="memo-label">Repayment Months</div>
+            <div class="memo-display">{{ loan.repayment_months }}</div>
+
+            <div class="memo-label">Monthly Repayment</div>
+            <div class="memo-display">{{ loan.monthly_repayment }}</div>
+
+            <div class="memo-label">Interest Rate</div>
+            <div class="memo-display">{{ loan.interest_rate }}%</div>
+
+        </div>
+    </div>
+    <div class="memo-section">
+      <div class="memo-section-header">
+        <div class="memo-section-title">Workflow Summary</div>
+        <div class="memo-section-badge">Status</div>
+      </div>
+
+      <div class="memo-meta-grid">
+        <div class="memo-meta-card">
+          <div class="memo-meta-title">Current Status</div>
+          <div class="memo-meta-value">{{ loan.get_status_display }}</div>
+        </div>
+
+        <div class="memo-meta-card">
+          <div class="memo-meta-title">Current Holder</div>
+          <div class="memo-meta-value">
+            {% if loan.current_holder %}
+              {{ loan.current_holder.get_full_name|default:loan.current_holder.username }}
+            {% elif loan.current_group %}
+              {{ loan.current_group.name }}
+            {% else %}
+              — 
+            {% endif %}
+          </div>
+        </div>
+
+            <div class="memo-meta-card">
+          <div class="memo-meta-title">Last Updated</div>
+          <div class="memo-meta-value">{{ loan.updated_at|date:"d M Y H:i" }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="memo-section">
+      <div class="memo-section-header">
+        <div class="memo-section-title">Approval Trail</div>
+        <div class="memo-section-badge">History</div>
+      </div>
+
+  {% if actions %}
+  <div class="memo-table-wrap">
+    <table class="memo-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Action</t
+          <th>By</th>
+          <th>Comment</th>
+    </tr>
+      </thead>
+      <tbody>
+        {% for action in actions %}
+        <tr>
+          <td>{{ action.created_at|date:"d M Y H:i" }}</td>
+          <td>{{ action.get_action_display }}</td>
+          <td>{{ action.action_by.get_full_name|default:action.action_by.username }}</td>
+          <td>{{ action.comment|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p style="color:#6b7280">No actions yet.</p>
+  {% endif %}
+{% if not is_creator %}
+</div>
+<div class="memo-card" style="padding:22px;">
+  <h3 style="margin-bottom:16px;">Workflow Action</h3>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="memo-form-row">
+      <label for="id_comment">Comment</label>
+      <textarea id="id_comment" name="comment" placeholder="Write your comment here..."></textarea>
+    </div>
+
+    {% if is_hr_reviewer %}
+    <div class="memo-form-row">
+      <label><strong>To be completed by the Head of Human Resources and Administration</strong></label>
+
+      <div style="display:flex; flex-direction:column; gap:12px; margin-top:8px;">
+        <label for="id_hr_check_personal_file" style="display:flex; align-items:flex-start; gap:10px; margin:0; font-weight:400; cursor:pointer;">
+          <input type="checkbox" id="id_hr_check_personal_file" name="hr_check_personal_file" style="margin-top:3px; width:18px; height:18px; flex:0 0 auto;">
+          <span>I have checked the information in Part A and B against the applicant’s personal file.</span>
+        </label>
+
+        <label for="id_hr_check_conditions_of_service" style="display:flex; align-items:flex-start; gap:10px; margin:0; font-weight:400; cursor:pointer;">
+          <input type="checkbox" id="id_hr_check_conditions_of_service" name="hr_check_conditions_of_service" style="margin-top:3px; width:18px; height:18px; flex:0 0 auto;">
+          <span>I have confirmed compliance with the Authority’s Conditions of Service and Labour Laws relating to granting of staff loans.</span>
+        </label>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="memo-form-row">
+      <label for="id_domain_password">Confirm Domain Password</label>
+      <input
+        type="password"
+        id="id_domain_password"
+        name="domain_password"
+        autocomplete="current-password"
+        placeholder="Enter your domain password">
+      <div class="memo-help">Password confirmation will be required before workflow action is completed.</div>
+    </div>
+
+    <div class="memo-actions">
+      <button type="submit" name="action" value="approve" class="btn btn-success">Approve</button>
+      <button type="submit" name="action" value="reject" class="btn btn-danger">Reject</button>
+      <a href="{% url 'loan:home' %}" class="btn btn-outline-secondary">Back to Loan Dashboard</a>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+</div>
+
+{% endblock %}

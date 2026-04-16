@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Django
+db.sqlite3
+*.log
+
+# Environment
+.env
+.env.*
+*.env
+
+# VSCode / IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Static & media
+staticfiles/
+media/
+
+# Docker
+*.tar
+
+# Backups & snapshots
+backups/
+snapshots/
+*.sql
+
+# Node (if any)
+node_modules/
+
+# Misc
+*.bak
+*.swp

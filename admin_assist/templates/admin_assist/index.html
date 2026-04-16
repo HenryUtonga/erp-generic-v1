@@ -1,0 +1,85 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Admin Assist | MERA MIS{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="h1">Admin Assist</h1>
+    <p class="muted">Manage hotel assignment, attendance register, hotel master data, and employee hotel preferences.</p>
+  </div>
+</div>
+
+<section class="two-col">
+  <div class="card">
+    <div class="card-title">Pending Hotel Booking Action</div>
+    {% if pending_travels %}
+      <div class="quick-links">
+        {% for item in pending_travels %}
+          <a class="ql" href="{% url 'travel:detail' item.id %}">
+            {{ item.reference }} — {{ item.purpose_of_travel|truncatechars:60 }}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        No travel requests currently require admin assistant action.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Hotel Booking Actioned</div>
+    {% if actioned_travels %}
+      <div class="quick-links">
+        {% for item in actioned_travels %}
+          <a class="ql" href="{% url 'travel:detail' item.id %}">
+            {{ item.reference }} — {{ item.purpose_of_travel|truncatechars:60 }}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        No admin assistant items have been actioned yet.
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <div class="card-title">Travel Assignment</div>
+    <div class="metric">{{ pending_count }}</div>
+    <div class="muted">Assign hotels for approved travel requests</div>
+  </div>
+
+  <a class="card" href="{% url 'admin_assist:attendance_register_list' %}" style="text-decoration:none; color:inherit;">
+    <div class="card-title">Attendance Register</div>
+    <div class="metric">{{ booking_count }}</div>
+    <div class="muted">Record attendance for MERA and external participants</div>
+  </a>
+
+  <div class="card">
+    <div class="card-title">Hotel Master</div>
+    <div class="metric">{{ active_hotel_count }}</div>
+    <div class="muted">Manage hotels, cities, prices, and allowed grades</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Employee Preferences</div>
+    <div class="metric">{{ preference_count }}</div>
+    <div class="muted">Assign each employee their top 3 hotel preferences</div>
+  </div>
+</section>
+
+<section class="two-col">
+  <div class="card">
+    <div class="card-title">Admin Assist Areas</div>
+    <div class="quick-links">
+      <a class="ql" href="{% url 'admin_assist:attendance_register_list' %}">Attendance Register</a>
+      <a class="ql" href="{% url 'admin_assist:hotel_list' %}">Hotel Master</a>
+      <a class="ql" href="{% url 'admin_assist:employee_preferences' %}">Employee Preferences</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

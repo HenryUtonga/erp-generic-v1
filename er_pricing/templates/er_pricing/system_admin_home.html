@@ -1,0 +1,43 @@
+{% extends "core/base.html" %}
+{% block title %}System Admin{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1100px;">
+
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;">
+    <div>
+      <h1 style="margin:0;">System Admin</h1>
+      <div style="opacity:.75; margin-top:6px;">
+        Manage ER Pricing master data (run globals, supplier-routes).
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a class="btn btn-light" href="/er-pricing/">← Back</a>
+    </div>
+  </div>
+
+  <div class="grid" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px;">
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 6px 0;">Global Variables</h3>
+      <div style="opacity:.8;">
+        Exchange rate (global) + Platts FOB (per fuel) for each pricing run.
+      </div>
+      <div style="margin-top:10px;">
+        <a class="btn btn-light" href="#" onclick="return false;"><a class="btn btn-light" href="{% url 'er_pricing:run_globals' %}">Global Variables →</a></a>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 6px 0;">Supplier-Routes variables</h3>
+      <div style="opacity:.8;">
+        Each supplier-route is treated as a supplier (e.g., Henry–Mzuzu, Henry–LL). Edit negotiated terms here.
+      </div>
+      <div style="margin-top:10px;">
+        <a class="btn btn-light" href="{% url 'er_pricing:system_admin_routes' %}">Open Supplier-Routes variables →</a>
+       </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

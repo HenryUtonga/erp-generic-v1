@@ -1,0 +1,503 @@
+{% extends "core/base.html" %}
+{% load static humanize er_pricing_extras er_extras %}
+{% block title %}{% if run.run_name %}{{ run.run_name }} - {% endif %}Run {{ run.run_date }}{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1100px;">
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin:18px 0;">
+    <div>
+      <h1 style="margin:0;">
+  Run:
+  {% if run.run_name %}
+    {{ run.run_name }} - {{ run.run_date }}
+  {% else %}
+    {{ run.run_date }}
+  {% endif %}
+</h1>
+      <div class="muted" style="margin-top:6px;">
+  <strong>Status:</strong>
+  {% if run.status == "DRAFT" %}
+  <span style="display:inline-block; padding:2px 8px; border:1px solid #cfe2ff; background:#e7f1ff; color:#084298; border-radius:999px; font-size:12px;">{{ run_status_label }}</span>
+{% elif run.status == "SUBMITTED" %}
+  <span style="display:inline-block; padding:2px 8px; border:1px solid #fff3cd; background:#fff8e1; color:#664d03; border-radius:999px; font-size:12px;">{{ run_status_label }}</span>
+{% elif run.status == "APPROVED" %}
+  <span style="display:inline-block; padding:2px 8px; border:1px solid #d1e7dd; background:#e9f7ef; color:#0f5132; border-radius:999px; font-size:12px;">{{ run_status_label }}</span>
+{% elif run.status == "REJECTED" %}
+  <span style="display:inline-block; padding:2px 8px; border:1px solid #f5c2c7; background:#f8d7da; color:#842029; border-radius:999px; font-size:12px;">{{ run_status_label }}</span>
+
+{% elif run.status == "LOCKED" %}
+  <span style="display:inline-block; padding:2px 8px; border:1px solid #e2e3e5; background:#f1f3f5; color:#41464b; border-radius:999px; font-size:12px;">{{ run_status_label }}</span>
+{% else %}
+  <span style="display:inline-block; padding:2px 8px; border:1px solid #d9dde3; border-radius:999px; font-size:12px;">{{ run_status_label }}</span>
+{% endif %}
+</div>
+
+  <hr style="margin:16px 0; border:0; border-top:1px solid #e9ecef;">
+
+  <h3 style="margin:0 0 10px 0;">Review Log</h3>
+
+  {% with reviews=run.reviews.all %}
+    {% if reviews %}
+      <div style="overflow:auto;">
+        <table class="table" style="min-width:700px;">
+          <thead>
+            <tr>
+              <th style="width:170px;">When</th>
+              <th style="width:140px;">Action</th>
+              <th style="width:160px;">By</th>
+              <th>Comment</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for rev in reviews|slice:":20" %}
+              <tr>
+                <td>{{ rev.performed_at|date:"Y-m-d H:i" }}</td>
+                <td><strong>{{ rev.get_action_display }}</strong></td>
+                <td>{{ rev.performed_by.username }}</td>
+                <td>{{ rev.comment|default:"-" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="muted" style="font-size:12px; margin-top:6px;">
+        Showing latest 20 review actions.
+      </div>
+    {% else %}
+      <div class="muted">No reviews yet.</div>
+    {% endif %}
+  {% endwith %}
+
+<div class="card" style="padding:14px; margin:14px 0; border:1px solid #e6e8eb;">
+  <h3 style="margin:0 0 10px 0;">Workflow Actions</h3>
+
+  {% if run.status == "DRAFT" and is_endorser %}
+    <form method="post" action="{% url "er_pricing:run_change_status" run_id=run.id %}">
+      {% csrf_token %}
+      <div class="muted" style="margin-bottom:8px;">Endorser actions (DRAFT).</div>
+      <textarea name="comment" rows="3" style="width:100%; margin-bottom:10px;" placeholder="Optional comment"></textarea>
+      <button class="btn btn-primary" name="action" value="endorse" type="submit">Endorse</button>
+      <button class="btn btn-light" name="action" value="request_changes" type="submit">Request Changes</button>
+      <button class="btn btn-danger" name="action" value="reject" type="submit" onclick="return confirm('Reject this run? This ends the workflow.')">Reject</button>
+    </form>
+
+  {% elif run.status == "SUBMITTED" and is_approver %}
+    <form method="post" action="{% url "er_pricing:run_change_status" run_id=run.id %}">
+      {% csrf_token %}
+      <div class="muted" style="margin-bottom:8px;">Approver actions (SUBMITTED).</div>
+      <textarea name="comment" rows="3" style="width:100%; margin-bottom:10px;" placeholder="Optional comment"></textarea>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="btn btn-primary" name="action" value="approve" type="submit">Approve</button>
+      <button class="btn btn-light" name="action" value="request_changes" type="submit">Request Changes</button>
+      <button class="btn btn-danger" name="action" value="reject" type="submit" onclick="return confirm('Reject this run? This ends the workflow.')">Reject</button>
+    
+  </div>
+  <div style="margin-left:auto;">
+    <button class="btn btn-success" type="button" disabled style="opacity:.6; cursor:not-allowed;" title="Approve the run first, then use Board Approved once the Board accepts the prices.">Board Approved</button>
+  </div>
+</div>
+</form>
+  {% elif is_approver and run.status == "APPROVED" or is_approver and run.status == "FINAL" or is_approver and run.status == "LOCKED" %}
+    <div class="muted" style="margin-bottom:8px;">
+      Run approved. If the Board accepts the new prices, click <strong>Board Approved</strong>.
+      If the Board rejects, do nothing (the next run will keep using the previous deemed values).
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; align-items:center; gap:10px; flex-wrap:wrap;">
+      {% if run.board_approved %}
+        <button class="btn btn-success" type="button" style="background:#28a745; border-color:#28a745; color:white;">
+          Board Approved ✓
+        </button>
+        {% if run.board_approved_at %}
+          <span class="muted" style="font-size:12px;">{{ run.board_approved_at|date:"Y-m-d H:i" }}</span>
+        {% endif %}
+      {% else %}
+        <form method="post" action="{% url 'er_pricing:run_board_approved' run_id=run.id %}" style="margin:0;">
+          {% csrf_token %}
+          <button class="btn btn-success" type="submit"
+            onclick="return confirm('Mark this run as Board Approved? This will allow next runs to use these ACTUALS as DEEMED.');">
+            Board Approved
+          </button>
+        </form>
+      {% endif %}
+    </div>
+
+
+
+  {% else %}
+    <div class="muted">No workflow actions available for your role at this stage.</div>
+  {% endif %}
+</div>
+
+
+
+
+<div style="opacity:.8; margin-top:6px;">
+      </div>
+      {% if run.notes %}
+        <div style="margin-top:10px; white-space:pre-wrap;">{{ run.notes }}</div>
+      {% endif %}
+    </div>
+    <div>
+      <a class="btn btn-light" href="{% url "er_pricing:run_list" %}">← Back to runs</a>
+    </div>
+  </div>
+
+  <!-- Fuel Inputs -->
+  <div class="card" style="padding:16px;">
+    <h3 style="margin-top:0;">Fuel inputs</h3>
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
+      {% for c in fuel_cards %}
+        <div class="card" style="padding:14px; border:1px solid #e6e8eb;">
+          <div style="font-weight:700; font-size:16px;">{{ c.fuel.name }}</div>
+          <div style="opacity:.8; margin:6px 0 10px 0;">
+            Active routes: {{ c.routes_count }}<br>
+            Rows entered: {{ c.inputs_count }}
+          </div>
+          <a class="btn btn-primary"
+             href="{% url "er_pricing:inputs_edit" run_id=run.id fuel_code=c.fuel.code %}">
+            Enter / Edit inputs
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Build Up -->
+  <div class="card" style="padding:16px; margin-top:16px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <h3 style="margin:0;">Petroleum Products Price Build Up in Malawi</h3>
+      <div class="run-actions">
+        <form method="post"
+              action="{% url 'er_pricing:buildup_inputs_all' run_id=run.id %}"
+              style="margin:0;">
+          {% csrf_token %}
+          <button type="submit"
+                  class="btn-action btn-action-blue">
+            Reload Defaults
+          </button>
+        </form>
+        {% if run.status == "LOCKED" or run.status == "REJECTED" %}
+          <button class="btn-action" type="button"
+                  style="background:#dc3545; color:#fff; cursor:not-allowed; opacity:.85;"
+                  title="This run is locked and cannot be built again.">
+            Run Build Disabled
+          </button>
+        {% else %}
+          <form method="post" action="{% url 'er_pricing:run_build' run_id=run.id %}" style="margin:0;">
+            {% csrf_token %}
+            <button class="btn-action btn-action-green" type="submit">
+              Run Build
+            </button>
+          </form>
+        {% endif %}
+        <form method="get" action="{% url 'er_pricing:price_buildup' run_id=run.id %}" style="margin:0;">
+          <button class="btn-action btn-action-blue" type="submit">
+            Display Form
+          </button>
+        </form>
+
+        {% if run.status == "Built" %}
+          <a href="{% url 'er_pricing:run_export_pdf' run_id=run.id %}" class="btn btn-outline-secondary">
+            Export PDF
+          </a>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <div style="opacity:.8; margin-top:6px;">
+      (Given in tambala per litre)
+    </div>
+ 
+    
+    <style>
+.action-buttons {        display: flex;        justify-content: space-between;        align-items: center;        gap: 12px;      }      .action-buttons .btn,      .action-buttons .btn-action,      .action-buttons .btn-primary,      .action-buttons .btn-action-secondary {        min-width: 150px;        height: 42px;        display: inline-flex;        align-items: center;        justify-content: center;        font-weight: 600;        border-radius: 8px;        transition: all 0.2s ease;      }      .action-buttons button:hover,      .action-buttons a:hover {        transform: translateY(-2px);        box-shadow: 0 4px 12px rgba(0,0,0,0.15);      }
+      /* RUN ACTION BUTTONS */
+      .run-actions{
+        display:flex;
+        align-items:center;
+        gap:10px;
+      }
+      .btn-action{
+        display:inline-flex;
+        align-items:center;
+        justify-content:center;
+        gap:8px;
+        padding:10px 16px;
+        border-radius:10px;
+        font-weight:700;
+        letter-spacing:.2px;
+        border:1px solid transparent;
+        cursor:pointer;
+        user-select:none;
+        text-decoration:none;
+        box-shadow:0 6px 18px rgba(0,0,0,.08);
+        transition:transform .08s ease, box-shadow .12s ease, filter .12s ease;
+        background:#2563eb; /* primary */
+        color:#fff;
+      }
+      .btn-action:hover{ filter:brightness(0.98); transform:translateY(-1px); box-shadow:0 10px 22px rgba(0,0,0,.12); }
+      .btn-action:active{ transform:translateY(0px); box-shadow:0 6px 18px rgba(0,0,0,.08); }
+      .btn-action:focus{ outline:2px solid rgba(37,99,235,.35); outline-offset:2px; }
+
+      .btn-action-secondary{
+        background:#fff;
+        color:#111827;
+        border-color:#e5e7eb;
+      }
+      .btn-action-secondary:hover{ box-shadow:0 10px 22px rgba(0,0,0,.10); }
+/* Button color variants (added) */      .btn-action-blue{ background:#2563eb !important; border:1px solid #1d4ed8 !important; color:#fff !important; }      .btn-action-green{ background:#16a34a !important; border:1px solid #15803d !important; color:#fff !important; }      .btn-action-blue:hover,.btn-action-green:hover{ filter:brightness(0.98); }
+    </style>
+<style>
+.action-buttons {        display: flex;        justify-content: space-between;        align-items: center;        gap: 12px;      }      .action-buttons .btn,      .action-buttons .btn-action,      .action-buttons .btn-primary,      .action-buttons .btn-action-secondary {        min-width: 150px;        height: 42px;        display: inline-flex;        align-items: center;        justify-content: center;        font-weight: 600;        border-radius: 8px;        transition: all 0.2s ease;      }      .action-buttons button:hover,      .action-buttons a:hover {        transform: translateY(-2px);        box-shadow: 0 4px 12px rgba(0,0,0,0.15);      }
+      table, th, td { border: 1px solid #ddd; border-collapse: collapse; }
+
+      table { font-size: 12px; width: 100%; }
+th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: right; white-space: nowrap; overflow: visible; text-overflow: clip; font-size: 12px; }
+
+
+      }
+
+      th {
+        background-color: #f4f6f8;
+        font-weight: 700;
+      }
+
+      /* numbers not bold */
+      td { font-weight: 400; }
+
+      /* first column (labels) */
+      th:first-child,
+      td.lbl,
+      td.boldlbl {
+        text-align: left !important;
+        width: 22%;
+        font-size: 11px;
+      }
+
+      .lbl { font-weight: 400; }
+      .boldlbl { font-weight: 700; }
+
+      .sep td { padding: 3px; background:#fff; }
+      /* If a numeric cell is truly empty, show 0.00 instead (keeps table consistent).
+         - Skip first column (labels)
+         - Skip separator rows
+      */
+      tbody tr:not(.sep) td:not(:first-child):empty::before { content: "0.00"; }
+
+/* Button color variants (added) */      .btn-action-blue{ background:#2563eb !important; border:1px solid #1d4ed8 !important; color:#fff !important; }      .btn-action-green{ background:#16a34a !important; border:1px solid #15803d !important; color:#fff !important; }      .btn-action-blue:hover,.btn-action-green:hover{ filter:brightness(0.98); }
+    </style>
+ 
+    <div style="overflow-y:auto; margin-top:12px;">
+
+      <table class="table" style="width:100%; table-layout:auto;">
+        <thead>
+          <tr>
+            <th style="text-align:left;">&nbsp;</th>
+            <th colspan="2" style="text-align:center;">PETROL</th>
+            <th colspan="2" style="text-align:center;">DIESEL</th>
+            <th colspan="2" style="text-align:center;">PARAFFIN</th>
+          </tr>
+          <tr>
+            <th style="text-align:left;">&nbsp;</th>
+            <th style="text-align:center;">DEEMED</th>
+            <th style="text-align:center;">ACTUAL</th>
+            <th style="text-align:center;">DEEMED</th>
+            <th style="text-align:center;">ACTUAL</th>
+            <th style="text-align:center;">DEEMED</th>
+            <th style="text-align:center;">ACTUAL</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <!-- TOP COSTS -->
+          <tr><td class="lbl">FOB</td>
+            <td>{{ build.petrol_deemed.FOB|money }}</td><td>{{ build.petrol_actual.FOB|money }}</td>
+            <td>{{ build.diesel_deemed.FOB|money }}</td><td>{{ build.diesel_actual.FOB|money }}</td>
+            <td>{{ build.paraffin_deemed.FOB|money }}</td><td>{{ build.paraffin_actual.FOB|money }}</td></tr>
+
+          <tr><td class="lbl">RAILAGE</td>
+            <td>{{ build.petrol_deemed.RAILAGE|money }}</td><td>{{ build.petrol_actual.RAILAGE|money }}</td>
+            <td>{{ build.diesel_deemed.RAILAGE|money }}</td><td>{{ build.diesel_actual.RAILAGE|money }}</td>
+            <td>{{ build.paraffin_deemed.RAILAGE|money }}</td><td>{{ build.paraffin_actual.RAILAGE|money }}</td></tr>
+
+          <tr><td class="lbl">ROAD FREIGHT</td>
+            <td>{{ build.petrol_deemed.ROAD_FREIGHT|money }}</td><td>{{ build.petrol_actual.ROAD_FREIGHT|money }}</td>
+            <td>{{ build.diesel_deemed.ROAD_FREIGHT|money }}</td><td>{{ build.diesel_actual.ROAD_FREIGHT|money }}</td>
+            <td>{{ build.paraffin_deemed.ROAD_FREIGHT|money }}</td><td>{{ build.paraffin_actual.ROAD_FREIGHT|money }}</td></tr>
+
+          <tr><td class="lbl">CLEARING AND HANDLING CHARGES</td>
+            <td>{{ build.petrol_deemed.CLEARING_AND_HANDLING_CHARGES|money }}</td><td>{{ build.petrol_actual.CLEARING_AND_HANDLING_CHARGES|money }}</td>
+            <td>{{ build.diesel_deemed.CLEARING_AND_HANDLING_CHARGES|money }}</td><td>{{ build.diesel_actual.CLEARING_AND_HANDLING_CHARGES|money }}</td>
+            <td>{{ build.paraffin_deemed.CLEARING_AND_HANDLING_CHARGES|money }}</td><td>{{ build.paraffin_actual.CLEARING_AND_HANDLING_CHARGES|money }}</td></tr>
+
+
+          <tr><td class="lbl">Finance Charge</td>
+            <td>{{ build.petrol_deemed.FINANCE_CHARGE|money }}</td><td>{{ build.petrol_actual.FINANCE_CHARGE|money }}</td>
+            <td>{{ build.diesel_deemed.FINANCE_CHARGE|money }}</td><td>{{ build.diesel_actual.FINANCE_CHARGE|money }}</td>
+            <td>{{ build.paraffin_deemed.FINANCE_CHARGE|money }}</td><td>{{ build.paraffin_actual.FINANCE_CHARGE|money }}</td></tr>
+
+          <tr><td class="lbl">LOSSES</td>
+            <td>{{ build.petrol_deemed.LOSSES|money }}</td><td>{{ build.petrol_actual.LOSSES|money }}</td>
+            <td>{{ build.diesel_deemed.LOSSES|money }}</td><td>{{ build.diesel_actual.LOSSES|money }}</td>
+            <td>{{ build.paraffin_deemed.LOSSES|money }}</td><td>{{ build.paraffin_actual.LOSSES|money }}</td></tr>
+
+          <tr><td class="boldlbl">IBLC (BT/LL)</td>
+            <td>{{ build.petrol_deemed.IBLC_BT_LL|money }}</td><td>{{ build.petrol_actual.IBLC_BT_LL|money }}</td>
+            <td>{{ build.diesel_deemed.IBLC_BT_LL|money }}</td><td>{{ build.diesel_actual.IBLC_BT_LL|money }}</td>
+            <td>{{ build.paraffin_deemed.IBLC_BT_LL|money }}</td><td>{{ build.paraffin_actual.IBLC_BT_LL|money }}</td></tr>
+
+          <tr><td class="lbl">Change</td>
+            <td>{{ build.petrol_deemed.CHANGE|money }}</td><td>{{ build.petrol_actual.CHANGE|money }}</td>
+            <td>{{ build.diesel_deemed.CHANGE|money }}</td><td>{{ build.diesel_actual.CHANGE|money }}</td>
+            <td>{{ build.paraffin_deemed.CHANGE|money }}</td><td>{{ build.paraffin_actual.CHANGE|money }}</td></tr>
+
+          <tr>
+  <td class="lbl"><strong>Percentage Change</strong></td>
+
+  <td><span class="muted">-</span></td>
+  <td style="font-weight:700;{% with v=build.petrol_actual.PERCENTAGE_CHANGE %}{% if v|mul:100 >= 5 %} color:#b00020;{% else %} color:#0b6b0b;{% endif %}{% endwith %}">
+    {{ build.petrol_actual.PERCENTAGE_CHANGE|mul:100|money }}
+  </td>
+
+  <td><span class="muted">-</span></td>
+  <td style="font-weight:700;{% with v=build.diesel_actual.PERCENTAGE_CHANGE %}{% if v|mul:100 >= 5 %} color:#b00020;{% else %} color:#0b6b0b;{% endif %}{% endwith %}">
+    {{ build.diesel_actual.PERCENTAGE_CHANGE|mul:100|money }}
+  </td>
+
+  <td><span class="muted">-</span></td>
+  <td style="font-weight:700;{% with v=build.paraffin_actual.PERCENTAGE_CHANGE %}{% if v|mul:100 >= 5 %} color:#b00020;{% else %} color:#0b6b0b;{% endif %}{% endwith %}">
+    {{ build.paraffin_actual.PERCENTAGE_CHANGE|mul:100|money }}
+  </td>
+</tr>
+
+          <tr class="sep"><td colspan="7"></td></tr>
+
+          <!-- LEVIES / FUNDS -->
+          <tr><td class="lbl">ENERGY REGULATORY LEVY</td>
+            <td>{{ build.petrol_deemed.ENERGY_REGULATORY_LEVY|money }}</td><td>{{ build.petrol_actual.ENERGY_REGULATORY_LEVY|money }}</td>
+            <td>{{ build.diesel_deemed.ENERGY_REGULATORY_LEVY|money }}</td><td>{{ build.diesel_actual.ENERGY_REGULATORY_LEVY|money }}</td>
+            <td>{{ build.paraffin_deemed.ENERGY_REGULATORY_LEVY|money }}</td><td>{{ build.paraffin_actual.ENERGY_REGULATORY_LEVY|money }}</td></tr>
+
+          <tr><td class="lbl">ROAD LEVY</td>
+            <td>{{ build.petrol_deemed.ROAD_LEVY|money }}</td><td>{{ build.petrol_actual.ROAD_LEVY|money }}</td>
+            <td>{{ build.diesel_deemed.ROAD_LEVY|money }}</td><td>{{ build.diesel_actual.ROAD_LEVY|money }}</td>
+            <td>{{ build.paraffin_deemed.ROAD_LEVY|money }}</td><td>{{ build.paraffin_actual.ROAD_LEVY|money }}</td></tr>
+
+          <tr><td class="lbl">MBS CESS</td>
+            <td>{{ build.petrol_deemed.MBS_CESS|money }}</td><td>{{ build.petrol_actual.MBS_CESS|money }}</td>
+            <td>{{ build.diesel_deemed.MBS_CESS|money }}</td><td>{{ build.diesel_actual.MBS_CESS|money }}</td>
+            <td>{{ build.paraffin_deemed.MBS_CESS|money }}</td><td>{{ build.paraffin_actual.MBS_CESS|money }}</td></tr>
+
+          <tr><td class="lbl">RURAL ELECTRIFICATION LEVY</td>
+            <td>{{ build.petrol_deemed.RURAL_ELECTRIFICATION_LEVY|money }}</td><td>{{ build.petrol_actual.RURAL_ELECTRIFICATION_LEVY|money }}</td>
+            <td>{{ build.diesel_deemed.RURAL_ELECTRIFICATION_LEVY|money }}</td><td>{{ build.diesel_actual.RURAL_ELECTRIFICATION_LEVY|money }}</td>
+            <td>{{ build.paraffin_deemed.RURAL_ELECTRIFICATION_LEVY|money }}</td><td>{{ build.paraffin_actual.RURAL_ELECTRIFICATION_LEVY|money }}</td></tr>
+
+          <tr><td class="lbl">SFR LEVY</td>
+            <td>{{ build.petrol_deemed.SFR_LEVY|money }}</td><td>{{ build.petrol_actual.SFR_LEVY|money }}</td>
+            <td>{{ build.diesel_deemed.SFR_LEVY|money }}</td><td>{{ build.diesel_actual.SFR_LEVY|money }}</td>
+            <td>{{ build.paraffin_deemed.SFR_LEVY|money }}</td><td>{{ build.paraffin_actual.SFR_LEVY|money }}</td></tr>
+
+          <tr><td class="lbl">DISTRIBUTION FUND</td>
+            <td>{{ build.petrol_deemed.DISTRIBUTION_FUND|money }}</td><td>{{ build.petrol_actual.DISTRIBUTION_FUND|money }}</td>
+            <td>{{ build.diesel_deemed.DISTRIBUTION_FUND|money }}</td><td>{{ build.diesel_actual.DISTRIBUTION_FUND|money }}</td>
+            <td>{{ build.paraffin_deemed.DISTRIBUTION_FUND|money }}</td><td>{{ build.paraffin_actual.DISTRIBUTION_FUND|money }}</td></tr>
+
+          <tr><td class="lbl">CARBON LEVY</td>
+            <td>{{ build.petrol_deemed.CARBON_LEVY|money }}</td><td>{{ build.petrol_actual.CARBON_LEVY|money }}</td>
+            <td>{{ build.diesel_deemed.CARBON_LEVY|money }}</td><td>{{ build.diesel_actual.CARBON_LEVY|money }}</td>
+            <td>{{ build.paraffin_deemed.CARBON_LEVY|money }}</td><td>{{ build.paraffin_actual.CARBON_LEVY|money }}</td></tr>
+
+          <tr><td class="lbl">IBLC Recovery</td>
+            <td>{{ build.petrol_deemed.IBLC_RECOVERY|money }}</td><td>{{ build.petrol_actual.IBLC_RECOVERY|money }}</td>
+            <td>{{ build.diesel_deemed.IBLC_RECOVERY|money }}</td><td>{{ build.diesel_actual.IBLC_RECOVERY|money }}</td>
+            <td>{{ build.paraffin_deemed.IBLC_RECOVERY|money }}</td><td>{{ build.paraffin_actual.IBLC_RECOVERY|money }}</td></tr>
+
+          <tr><td class="lbl">Under-recovery</td>
+            <td>{{ build.petrol_deemed.UNDER_RECOVERY|money }}</td><td>{{ build.petrol_actual.UNDER_RECOVERY|money }}</td>
+            <td>{{ build.diesel_deemed.UNDER_RECOVERY|money }}</td><td>{{ build.diesel_actual.UNDER_RECOVERY|money }}</td>
+            <td>{{ build.paraffin_deemed.UNDER_RECOVERY|money }}</td><td>{{ build.paraffin_actual.UNDER_RECOVERY|money }}</td></tr>
+
+          <tr><td class="lbl">PRICE STABILIZATION FUND</td>
+            <td>{{ build.petrol_deemed.PRICE_STABILIZATION_FUND|money }}</td><td>{{ build.petrol_actual.PRICE_STABILIZATION_FUND|money }}</td>
+            <td>{{ build.diesel_deemed.PRICE_STABILIZATION_FUND|money }}</td><td>{{ build.diesel_actual.PRICE_STABILIZATION_FUND|money }}</td>
+            <td>{{ build.paraffin_deemed.PRICE_STABILIZATION_FUND|money }}</td><td>{{ build.paraffin_actual.PRICE_STABILIZATION_FUND|money }}</td></tr>
+
+          <tr class="sep"><td colspan="7"></td></tr>
+
+          <!-- DUTY BLOCK -->
+          <tr><td class="boldlbl">DUTY FREE PRICE</td>
+            <td>{{ build.petrol_deemed.DUTY_FREE_PRICE|money }}</td><td>{{ build.petrol_actual.DUTY_FREE_PRICE|money }}</td>
+            <td>{{ build.diesel_deemed.DUTY_FREE_PRICE|money }}</td><td>{{ build.diesel_actual.DUTY_FREE_PRICE|money }}</td>
+            <td>{{ build.paraffin_deemed.DUTY_FREE_PRICE|money }}</td><td>{{ build.paraffin_actual.DUTY_FREE_PRICE|money }}</td></tr>
+
+          <tr><td class="lbl">DUTY</td>
+            <td>{{ build.petrol_deemed.DUTY|money }}</td><td>{{ build.petrol_actual.DUTY|money }}</td>
+            <td>{{ build.diesel_deemed.DUTY|money }}</td><td>{{ build.diesel_actual.DUTY|money }}</td>
+            <td>{{ build.paraffin_deemed.DUTY|money }}</td><td>{{ build.paraffin_actual.DUTY|money }}</td></tr>
+
+          <tr><td class="lbl">EXCISE DUTY</td>
+            <td>{{ build.petrol_deemed.EXCISE_DUTY|money }}</td><td>{{ build.petrol_actual.EXCISE_DUTY|money }}</td>
+            <td>{{ build.diesel_deemed.EXCISE_DUTY|money }}</td><td>{{ build.diesel_actual.EXCISE_DUTY|money }}</td>
+            <td>{{ build.paraffin_deemed.EXCISE_DUTY|money }}</td><td>{{ build.paraffin_actual.EXCISE_DUTY|money }}</td></tr>
+
+          <tr><td class="boldlbl">DUTY PAID PRICE</td>
+            <td>{{ build.petrol_deemed.DUTY_PAID_PRICE|money }}</td><td>{{ build.petrol_actual.DUTY_PAID_PRICE|money }}</td>
+            <td>{{ build.diesel_deemed.DUTY_PAID_PRICE|money }}</td><td>{{ build.diesel_actual.DUTY_PAID_PRICE|money }}</td>
+            <td>{{ build.paraffin_deemed.DUTY_PAID_PRICE|money }}</td><td>{{ build.paraffin_actual.DUTY_PAID_PRICE|money }}</td></tr>
+
+          <tr class="sep"><td colspan="7"></td></tr>
+
+          <!-- IMPORT / MARGINS -->
+          <tr><td class="lbl">IMPORT MARGIN</td>
+            <td>{{ build.petrol_deemed.IMPORT_MARGIN|money }}</td><td>{{ build.petrol_actual.IMPORT_MARGIN|money }}</td>
+            <td>{{ build.diesel_deemed.IMPORT_MARGIN|money }}</td><td>{{ build.diesel_actual.IMPORT_MARGIN|money }}</td>
+            <td>{{ build.paraffin_deemed.IMPORT_MARGIN|money }}</td><td>{{ build.paraffin_actual.IMPORT_MARGIN|money }}</td></tr>
+
+          <tr><td class="boldlbl">IMPORTERS PRICE</td>
+            <td>{{ build.petrol_deemed.IMPORTERS_PRICE|money }}</td><td>{{ build.petrol_actual.IMPORTERS_PRICE|money }}</td>
+            <td>{{ build.diesel_deemed.IMPORTERS_PRICE|money }}</td><td>{{ build.diesel_actual.IMPORTERS_PRICE|money }}</td>
+            <td>{{ build.paraffin_deemed.IMPORTERS_PRICE|money }}</td><td>{{ build.paraffin_actual.IMPORTERS_PRICE|money }}</td></tr>
+
+          <tr class="sep"><td colspan="7"></td></tr>
+
+          <tr><td class="lbl">GROSS MARGIN</td>
+            <td>{{ build.petrol_deemed.GROSS_MARGIN|money }}</td><td>{{ build.petrol_actual.GROSS_MARGIN|money }}</td>
+            <td>{{ build.diesel_deemed.GROSS_MARGIN|money }}</td><td>{{ build.diesel_actual.GROSS_MARGIN|money }}</td>
+            <td>{{ build.paraffin_deemed.GROSS_MARGIN|money }}</td><td>{{ build.paraffin_actual.GROSS_MARGIN|money }}</td></tr>
+
+          <tr><td class="boldlbl">WHOLESALE PRICE</td>
+            <td>{{ build.petrol_deemed.WHOLESALE_PRICE|money }}</td><td>{{ build.petrol_actual.WHOLESALE_PRICE|money }}</td>
+            <td>{{ build.diesel_deemed.WHOLESALE_PRICE|money }}</td><td>{{ build.diesel_actual.WHOLESALE_PRICE|money }}</td>
+            <td>{{ build.paraffin_deemed.WHOLESALE_PRICE|money }}</td><td>{{ build.paraffin_actual.WHOLESALE_PRICE|money }}</td></tr>
+
+          <tr><td class="lbl">RETAIL MARGIN</td>
+            <td>{{ build.petrol_deemed.RETAIL_MARGIN|money }}</td><td>{{ build.petrol_actual.RETAIL_MARGIN|money }}</td>
+            <td>{{ build.diesel_deemed.RETAIL_MARGIN|money }}</td><td>{{ build.diesel_actual.RETAIL_MARGIN|money }}</td>
+            <td>{{ build.paraffin_deemed.RETAIL_MARGIN|money }}</td><td>{{ build.paraffin_actual.RETAIL_MARGIN|money }}</td></tr>
+
+          <tr><td class="boldlbl">PUMP PRICE</td>
+            <td>{{ build.petrol_deemed.PUMP_PRICE|money }}</td><td>{{ build.petrol_actual.PUMP_PRICE|money }}</td>
+            <td>{{ build.diesel_deemed.PUMP_PRICE|money }}</td><td>{{ build.diesel_actual.PUMP_PRICE|money }}</td>
+            <td>{{ build.paraffin_deemed.PUMP_PRICE|money }}</td><td>{{ build.paraffin_actual.PUMP_PRICE|money }}</td></tr>
+
+          <tr><td class="boldlbl">Kwacha per litre</td>
+            <td>{{ build.petrol_deemed.KWACHA_PER_LITRE|money }}</td><td>{{ build.petrol_actual.KWACHA_PER_LITRE|money }}</td>
+            <td>{{ build.diesel_deemed.KWACHA_PER_LITRE|money }}</td><td>{{ build.diesel_actual.KWACHA_PER_LITRE|money }}</td>
+            <td>{{ build.paraffin_deemed.KWACHA_PER_LITRE|money }}</td><td>{{ build.paraffin_actual.KWACHA_PER_LITRE|money }}</td></tr>
+
+          <tr><td class="boldlbl">%age Change</td>
+            <td>{{ build.petrol_deemed.PCT_CHANGE_PUMP|money }}</td><td>{{ build.petrol_actual.PCT_CHANGE_PUMP|money }}</td>
+            <td>{{ build.diesel_deemed.PCT_CHANGE_PUMP|money }}</td><td>{{ build.diesel_actual.PCT_CHANGE_PUMP|money }}</td>
+            <td>{{ build.paraffin_deemed.PCT_CHANGE_PUMP|money }}</td><td>{{ build.paraffin_actual.PCT_CHANGE_PUMP|money }}</td></tr>
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

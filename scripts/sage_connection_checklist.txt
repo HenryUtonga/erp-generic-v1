@@ -1,0 +1,317 @@
+MERA MIS – SAGE EVOLUTION CONNECTION CHECKLIST
+=============================================
+
+Purpose
+-------
+This checklist captures the exact Sage Evolution environment and connection method
+before building MERA MIS budget integration.
+
+Goal
+----
+MERA MIS must:
+1. Check budget balances from Sage Evolution
+2. Validate requested workflow amount against available balance
+3. Send approved transaction requests to Sage
+4. Allow final financial approval to happen inside Sage
+5. Avoid direct unsafe writes to Sage database tables
+
+==================================================================
+SECTION A — SAGE ENVIRONMENT IDENTIFICATION
+==================================================================
+
+1. Sage product name:
+   [ ] Sage Evolution
+   [ ] Sage 200 Evolution
+   [X] Sage Pastel Evolution
+   [ ] Other: ______________________
+
+2. Sage version number:
+   11.1.4.0__________________________________________
+
+3. Company name in Sage:
+   Malawi Energy Regulatory Authority__________________________________________
+
+4. Company database name:
+   __________________________________________
+
+5. Sage application server / machine name:
+   Appsvr1__________________________________________
+
+6. Sage database server name:
+   SageCommon__________________________________________
+
+7. Database engine:
+   [X] Microsoft SQL Server
+   [ ] Other: ______________________
+
+8. Sage installed on:
+   [ ] Same server as MERA MIS
+   [X] Different Windows server
+   [ ] User desktops only
+   [ ] Other: ______________________
+
+9. Can MERA MIS server reach Sage server over network?
+   [X] Yes
+   [ ] No
+   [ ] Unknown
+
+10. Sage server IP address / hostname:
+   192.168.0.30 __________________________________________
+
+==================================================================
+SECTION B — DATABASE ACCESS
+==================================================================
+
+11. Do you have SQL read access to Sage database?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+12. SQL Server authentication type:
+    [X] Windows Authentication
+    [ ] SQL Authentication
+    [ ] Unknown
+
+13. SQL read-only username:
+    APPSVR1\Administrator__________________________________________
+
+14. SQL password available?
+    [ ] Yes
+    [X] No
+    [ ] Unknown
+
+15. SQL port:
+    __________________________________________
+
+16. Can you connect to SQL Server from another machine?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+17. Is read-only access allowed for reporting/integration?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+18. Are we allowed to query budget-related tables directly for READ ONLY?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+19. Are we forbidden from writing directly to Sage DB?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+==================================================================
+SECTION C — INTEGRATION OPTIONS
+==================================================================
+
+20. Is Sage Evolution SDK installed?
+    [ ] Yes
+    [ ] No
+    [X] Unknown
+
+21. If yes, SDK path:
+    __________________________________________
+
+22. Is there a Sage API available?
+    [ ] Yes
+    [ ] No
+    [X] Unknown
+
+23. If yes, API name:
+    [ ] Sage Freedom API
+    [ ] Evolution SDK service
+    [ ] Partner API
+    [ ] Other: ______________________
+
+24. API base URL / endpoint:
+    __________________________________________
+
+25. API authentication method:
+    [ ] Username/password
+    [ ] API key
+    [ ] Token
+    [X] Unknown
+
+26. ODBC DSN available?
+    [ ] Yes
+    [ ] No
+    [X] Unknown
+
+27. Middleware/integration partner already in use?
+    [ ] Yes
+    [ ] No
+    [X] Unknown
+
+28. If yes, middleware name:
+    __________________________________________
+
+29. Preferred integration method:
+    [ ] SDK
+    [X] API
+    [ ] Read-only SQL + controlled posting service
+    [ ] ODBC
+    [ ] Middleware
+    [ ] Unknown
+
+==================================================================
+SECTION D — BUDGET STRUCTURE IN SAGE
+==================================================================
+
+30. Does Sage currently maintain budgets?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+31. Budget level used in Sage:
+    [ ] Account
+    [X] Cost Centre
+    [X] Department
+    [X] Project
+    [ ] GL combination
+    [ ] Unknown
+
+32. Budget code example:
+    __________________________________________
+
+33. Budget name example:
+    __________________________________________
+
+34. Can users retrieve available balance from Sage UI?
+    [ ] Yes
+    [ ] No
+    [X] Unknown
+
+35. Balance definition required by MERA MIS:
+    [ ] Budget amount only
+    [ ] Budget less commitments
+    [X] Budget less actual spend
+    [ ] Budget less commitments less actuals
+    [ ] Other: ______________________
+
+36. Which Sage screen/report currently shows the balance?
+    __________________________________________
+
+37. Do we need real-time balance or periodic synced balance?
+    [X] Real-time
+    [ ] Periodic sync
+    [ ] Unknown
+
+38. Currency used for budgets:
+    mwk__________________________________________
+
+==================================================================
+SECTION E — POSTING / APPROVAL WORKFLOW
+==================================================================
+
+39. After MERA MIS approval, what should be sent to Sage?
+    [ ] Budget check only
+    [ ] Requisition
+    [X] Purchase request
+    [X] Journal request
+    [ ] Commitment
+    [ ] Other: ______________________
+
+40. Who approves financially inside Sage?
+    AD users__________________________________________
+
+41. Should MERA MIS create:
+    [X] Draft transaction in Sage
+    [ ] Pending approval record
+    [ ] Notification only
+    [ ] Export file only
+    [ ] Unknown
+
+42. Should posting happen automatically after MERA MIS approval?
+    [ ] Yes
+    [ ] No
+    [X] Only after Finance review
+
+43. Must Finance still approve inside Sage?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+44. Must MERA MIS store Sage reference numbers after posting?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+45. Must cancelled workflows reverse/update Sage requests?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+==================================================================
+SECTION F — SECURITY / GOVERNANCE
+==================================================================
+
+46. Are there restrictions on exposing Sage credentials to MERA MIS?
+    [ ] Yes
+    [X] No
+    [ ] Unknown
+
+47. Must MERA MIS use a dedicated integration account?
+    [ ] Yes
+    [X] No
+    [ ] Unknown
+
+48. Will integration require VPN or private network?
+    [ ] Yes
+    [X] No
+    [ ] Unknown
+
+49. Are there firewall rules to open between MERA MIS and Sage server?
+    [ ] Yes
+    [ ] No
+    [X] Unknown
+
+50. Who is Sage technical administrator?
+    me__________________________________________
+
+51. Who can provide test credentials?
+    me__________________________________________
+
+52. Is there a test Sage company/database for development?
+    [X] Yes
+    [ ] No
+    [ ] Unknown
+
+==================================================================
+SECTION G — EVIDENCE TO COLLECT
+==================================================================
+
+Collect the following before coding:
+[ ] Screenshot of Sage version/about page
+[ ] Screenshot of company/database selection screen
+[ ] SQL Server instance/server name
+[ ] Confirmation of authentication type
+[ ] Sample budget code
+[ ] Sample balance report
+[ ] SDK/API documentation if available
+[ ] Test credentials or supervised access
+[ ] Network reachability confirmation from MERA MIS server
+[ ] Confirmation that direct DB writes are prohibited
+
+==================================================================
+SECTION H — FINAL TECHNICAL DECISION
+==================================================================
+
+Chosen integration method:
+____________________________________________________
+
+Reason:
+API____________________________________________________
+____________________________________________________
+____________________________________________________
+
+Immediate next implementation step:
+code the intergration____________________________________________________
+____________________________________________________
+
+Notes:
+____________________________________________________
+____________________________________________________
+____________________________________________________

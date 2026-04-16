@@ -1,0 +1,340 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Action Center | MERA MIS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Action Center</h2>
+      <p class="text-muted mb-0">All workflow items currently awaiting your action across the system.</p>
+    </div>
+    <div>
+      <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+    </div>
+  </div>
+
+  {% if memo_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Memo Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Subject</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>Created By</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for memo in memo_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'memo:detail' memo.id %}">{{ memo.reference }}</a></td>
+              <td>{{ memo.subject }}</td>
+              <td>{{ memo.memo_type.name|default:"—" }}</td>
+              <td><span class="memo-status status-{{ memo.status|lower }}">{{ memo.get_status_display }}</span></td>
+              <td>{{ memo.creator.get_full_name|default:memo.creator.username }}</td>
+              <td>{{ memo.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if travel_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Travel Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Memo</th>
+              <th>Purpose</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for travel in travel_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'travel:detail' travel.id %}">{{ travel.reference }}</a></td>
+              <td>{{ travel.memo.reference|default:"—" }}</td>
+              <td>{{ travel.purpose_of_travel|default:"—"|truncatechars:80 }}</td>
+              <td><span class="memo-status status-{{ travel.status|lower }}">{{ travel.get_status_display }}</span></td>
+              <td>{{ travel.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if loan_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Loan Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Applicant</th>
+              <th>Loan Type</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in loan_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'loan:review' loan.id %}">{{ loan.reference|default:"Pending Reference" }}</a></td>
+              <td>{{ loan.applicant.get_full_name|default:loan.applicant.username }}</td>
+              <td>{{ loan.loan_type.name }}</td>
+              <td>{{ loan.requested_amount }}</td>
+              <td><span class="memo-status status-{{ loan.status|lower }}">{{ loan.get_status_display }}</span></td>
+              <td>{{ loan.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if stores_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Stores Request Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Requester</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in stores_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'stores:request_review' req.id %}">{{ req.requester.get_full_name|default:req.requester.username }}</a></td>
+              <td>{{ req.item.name }}</td>
+              <td>{{ req.quantity_requested }}</td>
+              <td><span class="memo-status status-{{ req.status|lower }}">{{ req.get_status_display }}</span></td>
+              <td>{{ req.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if restock_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Stores Restock Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Created By</th>
+              <th>Supplier</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in restock_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'stores:restock_review' req.id %}">{{ req.created_by.get_full_name|default:req.created_by.username }}</a></td>
+              <td>{{ req.supplier.name|default:"—" }}</td>
+              <td><span class="memo-status status-{{ req.status|lower }}">{{ req.get_status_display }}</span></td>
+              <td>{{ req.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if accounts_travel_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Accounts Travel Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Purpose</th>
+              <th>Travellers</th>
+              <th>Grand Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for travel in accounts_travel_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'accounts:index' %}">{{ travel.reference }}</a></td>
+              <td>{{ travel.purpose|default:"—" }}</td>
+              <td>{{ travel.travellers.count }}</td>
+              <td>{{ travel.grand_total }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if accounts_payment_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Accounts Payment Request Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Subject</th>
+              <th>Amount</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in accounts_payment_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'accounts:index' %}">{{ req.memo.reference }}</a></td>
+              <td>{{ req.memo.subject }}</td>
+              <td>{{ req.requested_amount }}</td>
+              <td>{{ req.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if accounts_prepared_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Accounts Prepared Payment Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Reference</th>
+              <th>Beneficiary</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in accounts_prepared_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'accounts:index' %}">{{ line.get_source_type_display }}</a></td>
+              <td>{{ line.payment_request.memo.reference|default:"—" }}</td>
+              <td>{{ line.beneficiary_name|default:"—" }}</td>
+              <td>{{ line.amount }}</td>
+              <td><span class="memo-status status-submitted">{{ line.get_status_display }}</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if transport_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Transport Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Purpose</th>
+              <th>Status</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for travel in transport_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'transport:home' %}">{{ travel.reference }}</a></td>
+              <td>{{ travel.purpose_of_travel|default:"—"|truncatechars:80 }}</td>
+              <td><span class="memo-status status-{{ travel.status|lower }}">{{ travel.get_status_display }}</span></td>
+              <td>{{ travel.updated_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if admin_assist_actions %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Admin Assist Actions</div>
+    <div class="memo-table-card">
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Purpose</th>
+              <th>Status</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for travel in admin_assist_actions %}
+            <tr>
+              <td><a class="memo-ref" href="{% url 'admin_assist:index' %}">{{ travel.reference }}</a></td>
+              <td>{{ travel.purpose_of_travel|default:"—"|truncatechars:80 }}</td>
+              <td><span class="memo-status status-{{ travel.status|lower }}">{{ travel.get_status_display }}</span></td>
+              <td>{{ travel.updated_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not memo_actions and not travel_actions and not loan_actions and not stores_actions and not restock_actions and not accounts_travel_actions and not accounts_payment_actions and not accounts_prepared_actions and not transport_actions and not admin_assist_actions %}
+  <div class="memo-table-card">
+    <div class="memo-empty">
+      <h6>No actions pending</h6>
+      <p class="mb-0">You currently have no workflow items awaiting your action.</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

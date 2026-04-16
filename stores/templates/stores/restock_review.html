@@ -1,0 +1,301 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Restock Review | MERA MIS{% endblock %}
+
+{% block content %}
+<style>
+.restock-wrapper{
+  max-width:1100px;
+  margin:auto;
+}
+
+.restock-card{
+  border:1px solid #e6eaee;
+  border-radius:14px;
+  background:white;
+  padding:32px;
+  margin-bottom:20px;
+}
+
+.restock-meta-grid{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:16px;
+  margin-bottom:22px;
+}
+
+.restock-meta-card{
+  background:#ffffff;
+  border:1px solid #e6eaee;
+  border-radius:10px;
+  padding:14px 16px;
+}
+
+.restock-meta-title{
+  font-size:.78rem;
+  font-weight:700;
+  text-transform:uppercase;
+  color:#6b7280;
+  margin-bottom:6px;
+}
+
+.restock-meta-value{
+  font-size:1rem;
+  font-weight:600;
+  color:#111827;
+}
+
+.workflow-banner{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  background:#ffffff;
+  border:1px solid #e6eaee;
+  border-radius:12px;
+  padding:16px 18px;
+  margin-bottom:18px;
+}
+
+.workflow-role-chip{
+  padding:6px 12px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  background:#f8fafc;
+  border:1px solid #dbe4ee;
+}
+
+.restock-section{
+  background:#fbfcfd;
+  border:1px solid #e6eaee;
+  border-radius:12px;
+  padding:22px;
+  margin-bottom:24px;
+}
+
+.restock-section-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:18px;
+  border-bottom:1px solid #e9edf2;
+  padding-bottom:10px;
+}
+
+.restock-section-title{
+  font-weight:700;
+  font-size:1.05rem;
+  color:#1f2937;
+}
+
+.restock-section-badge{
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.3px;
+  text-transform:uppercase;
+  background:#f2f5f8;
+  border:1px solid #e4e8ec;
+  padding:4px 10px;
+  border-radius:999px;
+  color:#6b7280;
+}
+
+.restock-table-wrap{
+  overflow-x:auto;
+  border:1px solid #e6eaee;
+  border-radius:10px;
+  background:#fff;
+}
+
+.restock-table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:.95rem;
+}
+
+.restock-table th,
+.restock-table td{
+  padding:12px 14px;
+  border-bottom:1px solid #eef2f6;
+  vertical-align:top;
+  text-align:left;
+}
+
+.restock-table th{
+  background:#f8fafc;
+  font-weight:700;
+  color:#374151;
+}
+
+.restock-table tr:last-child td{
+  border-bottom:none;
+}
+
+.qty-input{
+  width:120px;
+  border:1px solid #d6dbe1;
+  border-radius:8px;
+  padding:8px 10px;
+  min-height:42px;
+}
+
+.restock-actions{
+  display:flex;
+  gap:10px;
+  margin-top:20px;
+}
+
+.attach-list{
+  margin:0;
+  padding-left:18px;
+}
+
+.attach-list li{
+  margin-bottom:8px;
+}
+</style>
+
+<div class="container-fluid py-4">
+  <div class="restock-wrapper">
+
+    <h2 style="font-weight:700">Restock Review</h2>
+    <p style="color:#6b7280;margin-bottom:24px">
+      Reference: <strong>{{ restock.reference }}</strong>
+    </p>
+
+    <div class="workflow-banner">
+      <div>
+        <div style="font-size:.8rem;color:#6b7280;">Current Status</div>
+        <div style="font-weight:700;">{{ restock.get_status_display }}</div>
+      </div>
+
+      <div class="workflow-role-chip">
+        {% if restock.current_holder %}
+          {{ restock.current_holder.get_full_name|default:restock.current_holder.username }}
+        {% elif restock.current_group %}
+          {{ restock.current_group.name }}
+        {% else %}
+          —
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="restock-meta-grid">
+      <div class="restock-meta-card">
+        <div class="restock-meta-title">Created By</div>
+        <div class="restock-meta-value">{{ restock.created_by.get_full_name|default:restock.created_by.username }}</div>
+      </div>
+
+      <div class="restock-meta-card">
+        <div class="restock-meta-title">Requested Amount</div>
+        <div class="restock-meta-value">{{ restock.requested_amount }}</div>
+      </div>
+
+      <div class="restock-meta-card">
+        <div class="restock-meta-title">Created</div>
+        <div class="restock-meta-value">{{ restock.created_at|date:"d M Y H:i" }}</div>
+      </div>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="restock-section">
+        <div class="restock-section-header">
+          <div class="restock-section-title">Requested Items</div>
+          <div class="restock-section-badge">Finance Review</div>
+        </div>
+
+        <div class="restock-table-wrap">
+          <table class="restock-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Current Stock</th>
+                <th>Requested Quantity</th>
+                <th>Approved Quantity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for line in items %}
+              <tr>
+                <td>{{ line.item.name }}</td>
+                <td>{{ line.item.quantity_available }}</td>
+                <td>{{ line.requested_quantity }}</td>
+                <td>
+                  {% if is_current_holder %}
+                    <input
+                      class="qty-input"
+                      type="number"
+                      min="0"
+                      name="approved_qty_{{ line.id }}"
+                      value="{{ line.approved_quantity|default:line.requested_quantity }}"
+                    >
+                  {% else %}
+                    {{ line.approved_quantity|default:"0" }}
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="restock-section">
+        <div class="restock-section-header">
+          <div class="restock-section-title">Attachments</div>
+          <div class="restock-section-badge">Quotation</div>
+        </div>
+
+        {% if attachments %}
+          <ul class="attach-list">
+            {% for attachment in attachments %}
+              <li>
+                <a href="{{ attachment.file.url }}" target="_blank">
+                  {{ attachment.file.name }}
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="color:#6b7280; margin:0;">No attachments uploaded.</p>
+        {% endif %}
+      </div>
+
+      {% if is_current_holder and restock.status == "SUBMITTED" %}      
+      <div class="restock-card" style="padding:22px;">
+        <h3 style="margin-bottom:16px;">Workflow Action</h3>
+
+        <div class="restock-actions">
+          <button type="submit" name="action" value="approve" class="btn btn-solid">
+            Approve and Send to Accounts
+          </button>
+
+          <button type="submit" name="action" value="reject" class="btn btn-ghost">
+            Reject
+          </button>
+        </div>
+      </div>
+      {% endif %}
+
+      {% if is_current_holder and restock.status == "FUNDED" %}
+      <div class="restock-card" style="padding:22px;">
+        <h3 style="margin-bottom:16px;">Final Stock Update</h3>
+
+        <div style="color:#6b7280; margin-bottom:14px;">
+          Review the final quantities received, adjust them where necessary, then update stock.
+        </div>
+
+        <div class="restock-actions">
+          <button type="submit" name="action" value="finalize" class="btn btn-solid">
+            Approve and Update Stock
+          </button>
+        </div>
+      </div>
+      {% endif %}
+    </form>
+
+  </div>
+</div>
+{% endblock %}

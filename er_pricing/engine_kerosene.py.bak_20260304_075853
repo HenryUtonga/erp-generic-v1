@@ -1,0 +1,253 @@
+from decimal import Decimal
+from .models import RoutePricingInput
+
+ZERO = Decimal("0")
+
+
+
+def _aa39_duty_excise_from_pbr(inp, fuel_code: str):
+    """
+    Returns (duty_tpl, excise_duty_tpl) from PriceBuildUpResult for this input's run+fuel.
+    Falls back to (ZERO, ZERO) if unavailable.
+    """
+    try:
+        run = getattr(inp, "run", None)
+        if not run:
+            return ZERO, ZERO
+        # Lazy import to avoid circular imports at module load time
+        from er_pricing.models import PriceBuildUpResult
+        pbr = PriceBuildUpResult.objects.filter(run=run, fuel__code=fuel_code).first()
+        if not pbr:
+            return ZERO, ZERO
+        return _d(getattr(pbr, "duty_tpl", None)), _d(getattr(pbr, "excise_duty_tpl", None))
+    except Exception:
+        return ZERO, ZERO
+
+
+# ============================================================
+# CORE BASE VALUES
+# ============================================================
+
+def kerosene_AA10_fob_port_usd_mt(inp: RoutePricingInput) -> Decimal:
+    """
+    AA10 = FOB (Port of Discharge) = AA8 + AA9
+    AA8 -> ex_tank_margin_usd_mt
+    AA9 -> platts_fob_usd_mt
+    """
+    return (inp.ex_tank_margin_usd_mt or ZERO) + (inp.platts_fob_usd_mt or ZERO)
+
+
+def kerosene_AA11_effective_rate(inp: RoutePricingInput) -> Decimal:
+    """
+    AA11 = usd_mwk_rate * finance_factor
+    """
+    return (inp.usd_mwk_rate or ZERO) * (inp.finance_factor or Decimal("1"))
+
+
+def kerosene_AA12_density(inp: RoutePricingInput) -> Decimal:
+    """
+    AA12 = Density
+    """
+    return inp.density or ZERO
+
+
+def kerosene_AA15_fob_usd_mt(inp: RoutePricingInput) -> Decimal:
+    """
+    AA15 = AA10
+    """
+    return kerosene_AA10_fob_port_usd_mt(inp)
+
+
+def kerosene_AA16_fob_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA16 = AA15 * AA12 * AA11 / 1000 * 100
+    """
+    return (
+        kerosene_AA15_fob_usd_mt(inp)
+        * kerosene_AA12_density(inp)
+        * kerosene_AA11_effective_rate(inp)
+        / Decimal("1000")
+        * Decimal("100")
+    )
+
+
+# ============================================================
+# LOSSES & HANDLING
+# ============================================================
+
+def kerosene_AA18_storage_loss_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA18 = AA17/100 * AA16
+    """
+    return (inp.storage_loss_mbeya_pct or ZERO) / Decimal("100") * kerosene_AA16_fob_tpl(inp)
+
+
+def kerosene_AA20_handling_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA20 = handling_usd_m3 * AA11 * 0.1
+    """
+    return (inp.handling_usd_m3 or ZERO) * kerosene_AA11_effective_rate(inp) * Decimal("0.1")
+
+
+def kerosene_AA22_rail_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA22 = rail_usd_tonne * AA12 * AA11 / 1000 * 100
+    """
+    return (
+        (inp.rail_usd_tonne or ZERO)
+        * kerosene_AA12_density(inp)
+        * kerosene_AA11_effective_rate(inp)
+        / Decimal("1000")
+        * Decimal("100")
+    )
+
+
+def kerosene_AA23_railage_chil_chpk_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA23 = railage_chil_chpk_tpl (input)
+    """
+    return inp.railage_chil_chpk_tpl or ZERO
+
+
+def kerosene_AA25_railage_bt_ll_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA25 = railage_bt_ll_mk_tonne * AA12 / 1000 * 100
+    """
+    return (
+        (inp.railage_bt_ll_mk_tonne or ZERO)
+        * kerosene_AA12_density(inp)
+        / Decimal("1000")
+        * Decimal("100")
+    )
+
+
+def kerosene_AA27_rail_loss_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA27 = rail_loss_pct/100 * (AA16 + AA22)
+    """
+    base = kerosene_AA16_fob_tpl(inp) + kerosene_AA22_rail_tpl(inp)
+    return (inp.rail_loss_pct or ZERO) / Decimal("100") * base
+
+
+def kerosene_AA31_handling2_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA31 = handling_other_usd_m3 * AA12 / AA11 / 1000 * 100
+    """
+    c30 = inp.handling_other_usd_m3 or ZERO
+    c12 = kerosene_AA12_density(inp)
+    c11 = kerosene_AA11_effective_rate(inp)
+
+    if c11 == ZERO:
+        return ZERO
+
+    return c30 * c12 / c11 / Decimal("1000") * Decimal("100")
+
+
+def kerosene_AA29_storage_loss2_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA29 = z28_pct/100 * (AA16+AA18+AA20+AA22+AA23+AA25+AA27+AA31)
+    """
+    base = (
+        kerosene_AA16_fob_tpl(inp)
+        + kerosene_AA18_storage_loss_tpl(inp)
+        + kerosene_AA20_handling_tpl(inp)
+        + kerosene_AA22_rail_tpl(inp)
+        + kerosene_AA23_railage_chil_chpk_tpl(inp)
+        + kerosene_AA25_railage_bt_ll_tpl(inp)
+        + kerosene_AA27_rail_loss_tpl(inp)
+        + kerosene_AA31_handling2_tpl(inp)
+    )
+    return (inp.z28_pct or ZERO) / Decimal("100") * base
+
+
+# ============================================================
+# ROAD + BROKER
+# ============================================================
+
+def kerosene_AA33_road_tpl(inp: RoutePricingInput) -> Decimal:
+    return inp.road_tpl or ZERO
+
+
+def kerosene_AA35_constant_tpl() -> Decimal:
+    """
+    Excel constant:
+    7500/35000 + 18 + 0.54
+    """
+    return (Decimal("7500") / Decimal("35000")) + Decimal("18") + Decimal("0.54")
+
+
+def kerosene_AA38_broker_commission_tpl(inp: RoutePricingInput) -> Decimal:
+    return kerosene_AA33_road_tpl(inp) * Decimal("0.025")
+
+
+def kerosene_AA43_road_loss_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA43 = road_loss_pct/100*(AA16+AA20+AA31+AA29+AA33+AA35+AA38)
+    """
+    base = (
+        kerosene_AA16_fob_tpl(inp)
+        + kerosene_AA20_handling_tpl(inp)
+        + kerosene_AA31_handling2_tpl(inp)
+        + kerosene_AA29_storage_loss2_tpl(inp)
+        + kerosene_AA33_road_tpl(inp)
+        + kerosene_AA35_constant_tpl()
+        + kerosene_AA38_broker_commission_tpl(inp)
+    )
+    return (inp.road_loss_pct or ZERO) / Decimal("100") * base
+
+
+def kerosene_AA39_git_ins_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA39 = 0.35%*(...) + 0.14%*(AA41+AA42)
+    """
+    part1_base = (
+        kerosene_AA16_fob_tpl(inp)
+        + kerosene_AA22_rail_tpl(inp)
+        + kerosene_AA23_railage_chil_chpk_tpl(inp)
+        + kerosene_AA25_railage_bt_ll_tpl(inp)
+        + kerosene_AA27_rail_loss_tpl(inp)
+        + kerosene_AA20_handling_tpl(inp)
+        + kerosene_AA31_handling2_tpl(inp)
+        + kerosene_AA29_storage_loss2_tpl(inp)
+        + kerosene_AA33_road_tpl(inp)
+        + kerosene_AA35_constant_tpl()
+        + kerosene_AA38_broker_commission_tpl(inp)
+        + kerosene_AA43_road_loss_tpl(inp)
+    )
+    duty, excise = _aa39_duty_excise_from_pbr(inp, "KEROSENE")
+    part2 = duty + excise  # AA41 + AA42 (from PriceBuildUpResult; NOT negotiated terms)
+    return Decimal("0.0035") * part1_base + Decimal("0.0014") * part2
+
+
+# ============================================================
+# FINAL IBLC
+# ============================================================
+
+def kerosene_AA44_iblc_llw_tpl(inp: RoutePricingInput) -> Decimal:
+    """
+    AA44 = AA16+AA18+AA20+AA22+AA23+AA25+AA27+AA29+AA31+AA33+AA35+AA38+AA39+AA43
+    """
+    return (
+        kerosene_AA16_fob_tpl(inp)
+        + kerosene_AA18_storage_loss_tpl(inp)
+        + kerosene_AA20_handling_tpl(inp)
+        + kerosene_AA22_rail_tpl(inp)
+        + kerosene_AA23_railage_chil_chpk_tpl(inp)
+        + kerosene_AA25_railage_bt_ll_tpl(inp)
+        + kerosene_AA27_rail_loss_tpl(inp)
+        + kerosene_AA29_storage_loss2_tpl(inp)
+        + kerosene_AA31_handling2_tpl(inp)
+        + kerosene_AA33_road_tpl(inp)
+        + kerosene_AA35_constant_tpl()
+        + kerosene_AA38_broker_commission_tpl(inp)
+        + kerosene_AA39_git_ins_tpl(inp)
+        + kerosene_AA43_road_loss_tpl(inp)
+    )
+
+
+def kerosene_AA46_deemed_iblc_llw_tpl(inp: RoutePricingInput) -> Decimal:
+    return inp.deemed_iblc_tpl or ZERO
+
+
+def kerosene_AA47_psf_revenue_tpl(inp: RoutePricingInput) -> Decimal:
+    return kerosene_AA46_deemed_iblc_llw_tpl(inp) - kerosene_AA44_iblc_llw_tpl(inp)

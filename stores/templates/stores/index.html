@@ -1,0 +1,436 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Stores Workflow{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Stores Workflow</h2>
+      <p class="text-muted mb-0">Stores requisitions, approvals, issuing, and stock management.</p>
+    </div>
+
+    <div>
+      <a href="{% url 'stores:request_create' %}" class="btn btn-solid">
+        Request Item
+      </a>
+      {% if can_manage_inventory %}
+
+      <a href="{% url 'stores:inventory' %}" class="btn btn-solid">
+        📦 View Inventory 
+      </a>
+
+      <a href="{% url 'stores:item_create' %}" class="btn btn-solid">
+        + Add Item
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if messages %}
+  <div style="margin-bottom:20px;">
+    {% for message in messages %}
+      <div style="
+        padding:14px 16px;
+        border-radius:10px;
+        margin-bottom:10px;
+        font-weight:600;
+        border:2px solid
+          {% if message.tags == 'success' %}#86efac{% elif message.tags == 'error' %}#fca5a5{% elif message.tags == 'warning' %}#fcd34d{% else %}#93c5fd{% endif %};
+        background:
+          {% if message.tags == 'success' %}#f0fdf4{% elif message.tags == 'error' %}#fef2f2{% elif message.tags == 'warning' %}#fffbeb{% else %}#eff6ff{% endif %};
+        color:
+          {% if message.tags == 'success' %}#166534{% elif message.tags == 'error' %}#991b1b{% elif message.tags == 'warning' %}#92400e{% else %}#1d4ed8{% endif %};
+      ">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if can_action_requests %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Stores Action</div>
+    <div class="memo-section-subtitle">Stores requisitions awaiting your action and requisitions you have already processed.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Needs Action</div>
+
+      {% if needs_action %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Requester</th>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Qty</th>
+              <th>Current Holder</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in needs_action %}
+            <tr>
+
+              <td>
+                <a href="{% url 'stores:request_review' req.id %}" style="font-weight:600; color:#2563eb;">
+                  {{ req.requester.get_full_name|default:req.requester.username }}
+                </a>
+              </td>
+              <td>{{ req.item.name }}</td>
+              <td>{{ req.item.category.name|default:"—" }}</td>
+              <td>{{ req.quantity_requested }}</td>
+              <td>
+                {% if req.current_holder %}
+                  {{ req.current_holder.get_full_name|default:req.current_holder.username }}
+                {% elif req.current_group %}
+                  {{ req.current_group.name }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ req.status|lower }}">
+                  {{ req.get_status_display }}
+                </span>
+              </td>
+              <td>{{ req.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No stores requisitions need action</h6>
+        <p class="mb-0">There are currently no requisitions assigned to you for action.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Completed</div>
+
+      {% if actioned %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Requester</th>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Qty</th>
+              <th>Final Holder</th>
+              <th>Status</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in actioned %}
+            <tr>
+              <td>
+                <a href="{% url 'stores:request_review' req.id %}" style="font-weight:600; color:#2563eb;">
+                  {{ req.requester.get_full_name|default:req.requester.username }}
+                </a>
+              </td>
+              <td>{{ req.item.name }}</td>
+              <td>{{ req.item.category.name|default:"—" }}</td>
+              <td>{{ req.quantity_requested }}</td>
+              <td>
+                {% if req.current_holder %}
+                  {{ req.current_holder.get_full_name|default:req.current_holder.username }}
+                {% elif req.current_group %}
+                  {{ req.current_group.name }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ req.status|lower }}">
+                  {{ req.get_status_display }}
+                </span>
+              </td>
+              <td>{{ req.updated_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No processed requisitions yet</h6>
+        <p class="mb-0">Requisitions you approve, reject or issue will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">My Requests</div>
+    <div class="memo-section-subtitle">Stores requisitions you created, separated by those still in progress and those completed.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">In Progress</div>
+
+      {% if my_in_progress %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Qty</th>
+              <th>Purpose</th>
+              <th>Current Holder</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in my_in_progress %}
+            <tr>
+              <td>{{ req.item.name }}</td>
+              <td>{{ req.item.category.name|default:"—" }}</td>
+              <td>{{ req.quantity_requested }}</td>
+              <td>{{ req.purpose|truncatechars:80 }}</td>
+              <td>
+                {% if req.current_holder %}
+                  {{ req.current_holder.get_full_name|default:req.current_holder.username }}
+                {% elif req.current_group %}
+                  {{ req.current_group.name }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ req.status|lower }}">
+                  {{ req.get_status_display }}
+                </span>
+              </td>
+              <td>{{ req.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No stores requisitions in progress</h6>
+        <p class="mb-0">Your open requisitions will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Completed</div>
+
+      {% if my_completed %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Qty</th>
+              <th>Purpose</th>
+              <th>Final Holder</th>
+              <th>Status</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in my_completed %}
+            <tr>
+              <td>{{ req.item.name }}</td>
+              <td>{{ req.item.category.name|default:"—" }}</td>
+              <td>{{ req.quantity_requested }}</td>
+              <td>{{ req.purpose|truncatechars:80 }}</td>
+              <td>
+                {% if req.current_holder %}
+                  {{ req.current_holder.get_full_name|default:req.current_holder.username }}
+                {% elif req.current_group %}
+                  {{ req.current_group.name }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ req.status|lower }}">
+                  {{ req.get_status_display }}
+                </span>
+              </td>
+              <td>{{ req.updated_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No completed requisitions yet</h6>
+        <p class="mb-0">Once your requisitions are completed, they will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if can_manage_inventory %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Stores Inventory</div>
+    <div class="memo-section-subtitle">Inventory visibility for Stores Manager, including low stock monitoring.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Low Stock Items</div>
+
+      {% if low_stock_items %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Available</th>
+              <th>Reorder Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in low_stock_items %}
+            <tr>
+              <td>{{ item.name }}</td>
+              <td>{{ item.category.name|default:"—" }}</td>
+              <td>{{ item.quantity_available }}</td>
+              <td>{{ item.reorder_level }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No low stock items</h6>
+        <p class="mb-0">All items are currently above their reorder level.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% if can_action_restock %}
+<div class="memo-dashboard-section">
+  <div class="memo-section-title">Restock Workflow</div>
+  <div class="memo-section-subtitle">Restock requests awaiting your action and those already processed.</div>
+
+  <div class="memo-table-card">
+    <div class="memo-block-title">Restock Needs Action</div>
+
+    {% if restock_needs_action %}
+    <div class="table-responsive">
+      <table class="memo-table">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Created By</th>
+            <th>Requested Amount</th>
+            <th>Current Holder</th>
+            <th>Status</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for restock in restock_needs_action %}
+          <tr>
+            <td>
+              <a class="memo-ref" href="{% url 'stores:restock_review' restock.id %}">
+                {{ restock.reference }}
+              </a>
+            </td>
+            <td>{{ restock.created_by.get_full_name|default:restock.created_by.username }}</td>
+            <td>{{ restock.requested_amount }}</td>
+            <td>
+              {% if restock.current_holder %}
+                {{ restock.current_holder.get_full_name|default:restock.current_holder.username }}
+              {% elif restock.current_group %}
+                {{ restock.current_group.name }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td>
+              <span class="memo-status status-submitted">
+                {{ restock.get_status_display }}
+              </span>
+            </td>
+            <td>{{ restock.created_at|date:"d M Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="memo-empty">
+      <h6>No restock requests need action</h6>
+      <p class="mb-0">There are currently no restock requests assigned to you.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="memo-table-card">
+    <div class="memo-block-title">Processed Funded  Restock Requests</div>
+
+    {% if processed_restock_requests %}
+    <div class="table-responsive">
+      <table class="memo-table">
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Requested Amount</th>
+            <th>Current Holder</th>
+            <th>Status</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for restock in processed_restock_requests %}
+          <tr>
+            <td>
+              <a class="memo-ref" href="{% url 'stores:restock_review' restock.id %}">
+                {{ restock.reference }}
+              </a>
+            </td>
+            <td>{{ restock.requested_amount }}</td>
+            <td>
+              {% if restock.current_holder %}
+                {{ restock.current_holder.get_full_name|default:restock.current_holder.username }}
+              {% elif restock.current_group %}
+                {{ restock.current_group.name }}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td>
+              <span class="memo-status status-submitted">
+                {{ restock.get_status_display }}
+              </span>
+            </td>
+            <td>{{ restock.created_at|date:"d M Y H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="memo-empty">
+      <h6>No processed funded restock requests yet</h6>
+      <p class="mb-0">Restock requests you have already processed will appear here.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

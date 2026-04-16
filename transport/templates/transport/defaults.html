@@ -1,0 +1,344 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Transport and Accommodation Defaults | Fleet Management{% endblock %}
+
+{% block content %}
+<style>
+.defaults-wrapper{
+max-width:1400px;
+margin:auto;
+}
+
+.defaults-head{
+display:flex;
+justify-content:space-between;
+align-items:flex-end;
+gap:16px;
+margin-bottom:24px;
+}
+
+.defaults-head h1{
+margin:0;
+font-size:2rem;
+font-weight:700;
+color:#111827;
+}
+
+.defaults-head p{
+margin:6px 0 0;
+color:#6b7280;
+}
+
+.defaults-summary{
+display:grid;
+grid-template-columns:repeat(3, 1fr);
+gap:16px;
+margin-bottom:24px;
+}
+
+.defaults-stat{
+background:#fff;
+border:1px solid #e6eaee;
+border-radius:14px;
+padding:20px;
+}
+
+.defaults-stat-title{
+font-size:.82rem;
+font-weight:700;
+text-transform:uppercase;
+letter-spacing:.4px;
+color:#6b7280;
+margin-bottom:8px;
+}
+
+.defaults-stat-value{
+font-size:1.8rem;
+font-weight:700;
+color:#111827;
+line-height:1.1;
+}
+
+.defaults-stat-note{
+margin-top:6px;
+font-size:.92rem;
+color:#6b7280;
+}
+
+.defaults-card{
+background:#fff;
+border:1px solid #e6eaee;
+border-radius:14px;
+padding:22px;
+margin-bottom:22px;
+}
+
+.defaults-card-head{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:12px;
+margin-bottom:16px;
+}
+
+.defaults-card-title{
+font-size:1.08rem;
+font-weight:700;
+color:#1f2937;
+}
+
+.defaults-card-subtitle{
+font-size:.94rem;
+color:#6b7280;
+margin-top:4px;
+}
+
+.defaults-badge{
+display:inline-flex;
+align-items:center;
+padding:6px 12px;
+border-radius:999px;
+background:#f8fafc;
+border:1px solid #e5e7eb;
+font-size:12px;
+font-weight:700;
+color:#475569;
+}
+
+.defaults-table-wrap{
+overflow-x:auto;
+border:1px solid #e6eaee;
+border-radius:12px;
+}
+
+.defaults-table{
+width:100%;
+border-collapse:collapse;
+background:#fff;
+}
+
+.defaults-table th,
+.defaults-table td{
+padding:14px 16px;
+border-bottom:1px solid #eef2f6;
+text-align:left;
+vertical-align:middle;
+}
+
+.defaults-table th{
+background:#f8fafc;
+font-size:.82rem;
+text-transform:uppercase;
+letter-spacing:.4px;
+font-weight:700;
+color:#6b7280;
+}
+
+.defaults-table tr:last-child td{
+border-bottom:none;
+}
+
+.defaults-name{
+font-weight:700;
+color:#111827;
+}
+
+.defaults-empty{
+text-align:center;
+padding:36px 20px;
+color:#6b7280;
+}
+
+.defaults-empty h6{
+margin:0 0 8px;
+font-size:1rem;
+font-weight:700;
+color:#374151;
+}
+
+@media (max-width: 900px){
+.defaults-summary{
+grid-template-columns:1fr;
+}
+.defaults-head{
+flex-direction:column;
+align-items:flex-start;
+}
+}
+</style>
+
+<div class="container-fluid py-4">
+  <div class="defaults-wrapper">
+
+    <div class="defaults-head">
+      <div>
+        <h1>Transport and Accommodation Defaults</h1>
+        <p>Manage fuel defaults and grade-based allowance values used by the fleet and travel workflows.</p>
+      </div>
+      <a href="{% url 'transport:home' %}" class="btn btn-outline-secondary">Back to Fleet Management</a>
+    </div>
+
+    <div class="defaults-card">
+      <div class="defaults-card-head">
+        <div>
+          <div class="defaults-card-title">Fuel Defaults</div>
+          <div class="defaults-card-subtitle">Fuel consumption and fuel price settings for petrol and diesel vehicles.</div>
+        </div>
+        <div class="defaults-badge">{{ fuel_settings|length }} fuel row{{ fuel_settings|length|pluralize }}</div>
+      </div>
+
+{% if fuel_settings or transport_settings %}
+<div class="defaults-table-wrap">
+  <table class="defaults-table">
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Value</th>
+        <th>Action</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in fuel_settings %}
+      <tr id="fuel-{{ item.id }}">
+        <td class="defaults-name">{{ item.get_fuel_type_display }} Consumption</td>
+        <td>
+          {% if edit_type == "fuel" and fuel_form.instance.pk == item.pk %}
+            <form method="post" style="display:flex; gap:8px; align-items:center;">
+              {% csrf_token %}
+              <input type="hidden" name="form_type" value="inline_update">
+              <input type="hidden" name="inline_kind" value="fuel">
+              <input type="hidden" name="id" value="{{ item.id }}">
+              <input type="number" name="value" value="{{ item.litres_per_km }}" step="0.0001" class="form-control" style="max-width:160px;">
+              <button class="btn btn-sm btn-primary">Save</button>
+            </form>
+          {% else %}
+            {{ item.litres_per_km }} KM/L
+          {% endif %}
+        </td>
+        <td>
+          <a href="?type=fuel&edit={{ item.id }}#fuel-{{ item.id }}" class="btn btn-sm btn-outline-primary">Edit</a>
+        </td>
+        <td>Vehicle fuel consumption (KM per Litre)</td>
+      </tr>
+      {% endfor %}
+
+      {% for item in transport_settings %}
+      <tr id="fuel-{{ item.id }}">
+        <td class="defaults-name">{{ item.key }}</td>
+        <td>
+          {% if edit_type == "setting" and setting_form.instance.pk == item.pk %}
+            <form method="post" style="display:flex; gap:8px; align-items:center;">
+              {% csrf_token %}
+              <input type="hidden" name="form_type" value="inline_update">
+              <input type="hidden" name="inline_kind" value="setting">
+              <input type="hidden" name="id" value="{{ item.id }}">
+              <input type="number" name="value" value="{{ item.value }}" step="0.01" class="form-control" style="max-width:160px;">
+              <button class="btn btn-sm btn-primary">Save</button>
+            </form>
+          {% else %}
+            {{ item.value }}
+          {% endif %}
+        </td>
+        <td>
+          <a href="?type=setting&edit={{ item.id }}#setting-{{ item.id }}" class="btn btn-sm btn-outline-primary">Edit</a>
+        </td>
+        <td>{{ item.description|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="defaults-empty">
+  <h6>No fuel defaults configured</h6>
+  <p class="mb-0">Fuel prices and fuel consumption settings will appear here once configured.</p>
+</div>
+{% endif %}
+
+      </div>
+ 
+   <div class="defaults-card">
+      <h6 style="margin-bottom:12px; font-weight:700;">Grade Allowance Defaults</h6>
+      <form method="post" style="margin-bottom:20px;">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="grade">
+
+        {% if grade_form.instance.pk %}
+          <input type="hidden" name="id" value="{{ grade_form.instance.pk }}">
+        {% endif %}
+
+        <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:16px;">
+          <div>{{ grade_form.grade.label_tag }}{{ grade_form.grade }}</div>
+          <div>{{ grade_form.commutation_rate.label_tag }}{{ grade_form.commutation_rate }}</div>
+          <div>{{ grade_form.subsistence_rate.label_tag }}{{ grade_form.subsistence_rate }}</div>
+          <div>{{ grade_form.out_of_pocket_rate.label_tag }}{{ grade_form.out_of_pocket_rate }}</div>
+          <div>{{ grade_form.bnb_rate.label_tag }}{{ grade_form.bnb_rate }}</div>
+          <div style="margin-top:28px;">{{ grade_form.is_active }} Active</div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <button class="btn btn-primary">
+            {% if edit_type == "grade" %}Update Grade Defaults{% else %}Save Grade Defaults{% endif %}
+          </button>
+        </div>
+      </form>
+    </div>
+
+
+    <div class="defaults-card">
+      <div class="defaults-card-head">
+        <div>
+          <div class="defaults-card-title">Grade Accommodation and Allowance Defaults</div>
+          <div class="defaults-card-subtitle">Current grade-based values for commutation, subsistence, and out of pocket. B&amp;B will be added next.</div>
+        </div>
+        <div class="defaults-badge">{{ grade_allowances|length }} grade row{{ grade_allowances|length|pluralize }}</div>
+      </div>
+
+      {% if grade_allowances %}
+      <div class="defaults-table-wrap">
+        <table class="defaults-table">
+          <thead>
+            <tr>
+              <th>Grade</th>
+              <th>Commutation</th>
+              <th>Subsistence</th>
+              <th>Out of Pocket</th>
+              <th>B&amp;B</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in grade_allowances %}
+            <tr>
+              <td class="defaults-name">{{ item.grade }}</td>
+              <td>{{ item.commutation_rate }}</td>
+              <td>{{ item.subsistence_rate }}</td>
+              <td>{{ item.out_of_pocket_rate }}</td>
+              <td>{{ item.bnb_rate }}</td>
+              <td>
+                <a href="?type=grade&edit={{ item.id }}" class="btn btn-sm btn-outline-primary">Edit</a>
+              </td>              
+              <td>
+                {% if item.is_active %}
+                  <span class="badge text-bg-success">Active</span>
+                {% else %}
+                  <span class="badge text-bg-danger">Inactive</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="defaults-empty">
+        <h6>No grade defaults configured</h6>
+        <p class="mb-0">Grade-based allowance rows will appear here once configured.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

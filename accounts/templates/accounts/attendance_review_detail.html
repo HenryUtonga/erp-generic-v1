@@ -1,0 +1,204 @@
+{% extends "core/base_internal.html" %}
+{% load humanize %}
+
+{% block title %}Attendance Review | Accounts | MERA MIS{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="page-head">
+    <div>
+      <h1 class="h1">Attendance Review</h1>
+      <p class="muted">Finance verification of completed meeting attendance registers.</p>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div style="margin-bottom:20px;">
+    {% for message in messages %}
+      <div style="
+        padding:14px 16px;
+        border-radius:10px;
+        margin-bottom:10px;
+        font-weight:600;
+        border:2px solid
+          {% if message.tags == 'success' %}#86efac{% elif message.tags == 'error' %}#fca5a5{% elif message.tags == 'warning' %}#fcd34d{% else %}#93c5fd{% endif %};
+        background:
+          {% if message.tags == 'success' %}#f0fdf4{% elif message.tags == 'error' %}#fef2f2{% elif message.tags == 'warning' %}#fffbeb{% else %}#eff6ff{% endif %};
+        color:
+          {% if message.tags == 'success' %}#166534{% elif message.tags == 'error' %}#991b1b{% elif message.tags == 'warning' %}#92400e{% else %}#1d4ed8{% endif %};
+      ">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="memo-table-card">
+    <div class="section-head">
+      <div>
+        <h2 class="memo-block-title">Register Summary</h2>
+        <p class="section-sub">Meeting details and Accounts review status.</p>
+      </div>
+    </div>
+
+    <table class="memo-table">
+      <tbody>
+        <tr>
+          <th style="width:260px;">Meeting Title</th>
+          <td>{{ register.title }}</td>
+        </tr>
+        <tr>
+          <th>Meeting Date</th>
+          <td>{{ register.meeting_date }}</td>
+        </tr>
+        <tr>
+          <th>Venue</th>
+          <td>{{ register.venue|default:"—" }}</td>
+        </tr>
+        <tr>
+          <th>Linked Travel</th>
+          <td>
+            {% if register.travel_request %}
+              {{ register.travel_request.reference }}
+            {% else %}
+              Standalone
+            {% endif %}
+          </td>
+        </tr>
+        <tr>
+          <th>Register Status</th>
+          <td>{{ register.get_status_display }}</td>
+        </tr>
+        <tr>
+          <th>Accounts Review Status</th>
+          <td>{{ review.get_status_display }}</td>
+        </tr>
+        <tr>
+          <th>Completed At</th>
+          <td>{{ register.completed_at|default:"—" }}</td>
+        </tr>
+        <tr>
+          <th>Reviewed By</th>
+          <td>{{ review.reviewed_by|default:"—" }}</td>
+        </tr>
+        <tr>
+          <th>Reviewed At</th>
+          <td>{{ review.reviewed_at|default:"—" }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+      {% if review.status != "REVIEWED" %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="form_name" value="mark_attendance_reviewed">
+        <button class="btn btn-success">Mark Attendance Reviewed</button>
+      </form>
+      {% endif %}
+
+      <a href="{% url 'accounts:index' %}" class="btn btn-outline-secondary">Back to Accounts</a>
+    </div>
+  </div>
+
+  <div class="memo-table-card">
+    <div class="section-head">
+      <div>
+        <h2 class="memo-block-title">Attendance Lines</h2>
+        <p class="section-sub">Accounts can verify who attended against payment records.</p>
+      </div>
+    </div>
+
+    {% if lines %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Organisation</th>
+              <th>Position</th>
+              <th>Email</th>
+              <th>Type</th>
+              <th>Attendance Date</th>
+              <th>Attended</th>
+              <th>Password Confirmed</th>
+              <th>Marked At</th>
+              <th>Signature / Verification</th>
+              <th>ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in lines %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ line.full_name }}</td>
+              <td>{{ line.organisation|default:"—" }}</td>
+              <td>{{ line.position|default:"—" }}</td>
+              <td>{{ line.email|default:"—" }}</td>
+              <td>
+                {% if line.is_external %}
+                  External
+                {% else %}
+                  MERA Staff
+                {% endif %}
+              </td>
+              <td>{{ line.attendance_date|default:"—" }}</td>
+              <td>
+                {% if line.attended %}
+                  Yes
+                {% else %}
+                  No
+                {% endif %}
+              </td>
+              <td>
+                {% if line.password_confirmed %}
+                  Yes
+                {% else %}
+                  No
+                {% endif %}
+              </td>
+              <td>{{ line.marked_at|default:"—" }}</td>
+<td>
+  {% if line.is_external %}
+    {% if line.external_signature %}
+      <img
+        src="{{ line.external_signature.url }}"
+        alt="Signature"
+        style="height:60px; width:auto; max-width:180px; object-fit:contain; border:1px solid #ccc; border-radius:6px; background:#fff; padding:4px;"
+      >
+    {% else %}
+      <span class="muted-small">No signature</span>
+    {% endif %}
+  {% else %}
+    {% if line.password_confirmed %}
+      <span class="batch-chip batch-processed">Confirmed</span>
+    {% else %}
+      <span class="muted-small">Not confirmed</span>
+    {% endif %}
+  {% endif %}
+</td>
+<td>
+  {% if line.is_external %}
+    {% if line.external_id_image %}
+      <a href="{{ line.external_id_image.url }}" target="_blank" class="btn-soft">View ID</a>
+    {% else %}
+      <span class="muted-small">No ID</span>
+    {% endif %}
+  {% else %}
+    <span class="muted-small">—</span>
+  {% endif %}
+</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-box">No attendance lines found for this register.</div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

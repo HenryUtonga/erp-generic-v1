@@ -1,0 +1,93 @@
+{% extends "core/base_internal.html" %}
+{% load humanize %}
+
+{% block title %}Loan Management | MERA MIS{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1 class="h1">Loan Management</h1>
+        <p class="muted">Apply and manage staff loans and advances</p>
+    </div>
+
+    <div class="actions">
+        <a href="{% url 'loan:apply' %}" class="btn btn-primary">
+            + New Loan Application
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-2">
+
+    <!-- My Applications -->
+    <div class="card">
+        <div class="card-head">
+            <h2 class="h2">My Applications</h2>
+        </div>
+
+        <div class="card-body">
+            {% if my_loans %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Loan Type</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loan in my_loans %}
+                        <tr>
+                            <td>#{{ loan.id }}</td>
+                            <td>{{ loan.loan_type.name }}</td>
+                            <td>MWK {{ loan.requested_amount|intcomma }}</td>
+                            <td>
+                                <span class="badge badge-info">{{ loan.status }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">No loan applications found.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Pending Actions -->
+    <div class="card">
+        <div class="card-head">
+            <h2 class="h2">Pending Actions</h2>
+        </div>
+
+        <div class="card-body">
+            {% if pending_loans %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Applicant</th>
+                            <th>Loan Type</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loan in pending_loans %}
+                        <tr>
+                            <td>#{{ loan.id }}</td>
+                            <td>{{ loan.applicant.get_full_name }}</td>
+                            <td>{{ loan.loan_type.name }}</td>
+                            <td>MWK {{ loan.requested_amount|intcomma }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">No pending actions.</p>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

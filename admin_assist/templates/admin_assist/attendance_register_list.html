@@ -1,0 +1,213 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Attendance Registers | MERA MIS{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+<div class="form-shell">
+
+<div class="page-head">
+  <div>
+    <h1 class="h1">Attendance Registers</h1>
+    <p class="muted">Create and manage meeting attendance registers for travel-related and standalone meetings.</p>
+  </div>
+</div>
+
+<div class="form-card">
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Attendance Overview</div>
+    <div class="form-section-badge">Summary</div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:repeat(4, minmax(180px, 1fr)); gap:16px;">
+    <div class="card">
+      <div class="card-title">Draft Registers</div>
+      <div class="metric">{{ draft_registers|length }}</div>
+      <div class="muted">Registers created but not yet opened</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Open Registers</div>
+      <div class="metric">{{ open_registers|length }}</div>
+      <div class="muted">Registers currently active for signing</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Completed Registers</div>
+      <div class="metric">{{ completed_registers|length }}</div>
+      <div class="muted">Registers already finalized</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Approved Travels Available</div>
+      <div class="metric">{{ available_travels|length }}</div>
+      <div class="muted">Travel requests that can prefill attendance lines</div>
+    </div>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Create Attendance Register</div>
+    <div class="form-section-badge">Section 1</div>
+  </div>
+
+  {% if form_errors %}
+  <div class="form-alert">
+    <div class="form-alert-title">Please correct the following:</div>
+    {% for error in form_errors %}
+      <div>• {{ error }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="form-grid">
+      <div class="form-label">Linked Travel Request</div>
+      <div class="form-value">
+        <select name="travel_request" id="id_travel_request" class="form-select">
+          <option value="">No linked travel</option>
+          {% for travel in available_travels %}
+            <option value="{{ travel.id }}" {% if form_values.travel_request == travel.id|stringformat:"s" %}selected{% endif %}>
+              {{ travel.reference }} — {{ travel.purpose_of_travel|truncatechars:70 }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="form-help">Optional. Select an approved travel to prefill attendees, or leave blank for a standalone register.</div>
+      </div>
+
+      <div class="form-label">Meeting Title</div>
+      <div class="form-value">
+        <input
+          type="text"
+          name="title"
+          id="id_title"
+          class="form-control"
+          value="{{ form_values.title }}"
+          placeholder="e.g. Stakeholder Workshop Attendance Register"
+        >
+      </div>
+
+      <div class="form-label">Meeting Date</div>
+      <div class="form-value">
+        <input
+          type="date"
+          name="meeting_date"
+          id="id_meeting_date"
+          class="form-control"
+          value="{{ form_values.meeting_date }}"
+        >
+      </div>
+
+      <div class="form-label">Venue</div>
+      <div class="form-value">
+        <input
+          type="text"
+          name="venue"
+          id="id_venue"
+          class="form-control"
+          value="{{ form_values.venue }}"
+          placeholder="e.g. Sunbird Mount Soche"
+        >
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-success">
+        Create Attendance Register
+      </button>
+      <a href="{% url 'admin_assist:index' %}" class="btn btn-outline-secondary">
+        Back to Admin Assist
+      </a>
+    </div>
+  </form>
+</div>
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Draft Registers</div>
+    <div class="form-section-badge">Draft</div>
+  </div>
+
+  {% if draft_registers %}
+    <div class="quick-links">
+      {% for register in draft_registers %}
+        <a class="ql" href="{% url 'admin_assist:attendance_register_detail' register.id %}">
+          {{ register.title }} — {{ register.meeting_date }}
+          {% if register.travel_request %}
+            — {{ register.travel_request.reference }}
+          {% else %}
+            — Standalone
+          {% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      No draft attendance registers found.
+    </div>
+  {% endif %}
+</div>
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Open Registers</div>
+    <div class="form-section-badge">Open</div>
+  </div>
+
+  {% if open_registers %}
+    <div class="quick-links">
+      {% for register in open_registers %}
+        <a class="ql" href="{% url 'admin_assist:attendance_register_detail' register.id %}">
+          {{ register.title }} — {{ register.meeting_date }}
+          {% if register.travel_request %}
+            — {{ register.travel_request.reference }}
+          {% else %}
+            — Standalone
+          {% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      No open attendance registers found.
+    </div>
+  {% endif %}
+</div>
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Completed Registers</div>
+    <div class="form-section-badge">Completed</div>
+  </div>
+
+  {% if completed_registers %}
+    <div class="quick-links">
+      {% for register in completed_registers %}
+        <a class="ql" href="{% url 'admin_assist:attendance_register_detail' register.id %}">
+          {{ register.title }} — {{ register.meeting_date }}
+          {% if register.travel_request %}
+            — {{ register.travel_request.reference }}
+          {% else %}
+            — Standalone
+          {% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      No completed attendance registers found.
+    </div>
+  {% endif %}
+</div>
+
+</div>
+</div>
+</div>
+
+{% endblock %}

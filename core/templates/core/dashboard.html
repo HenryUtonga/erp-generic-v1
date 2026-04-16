@@ -1,0 +1,124 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Dashboard | MERA MIS{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="h1">Dashboard</h1>
+      <p class="muted">Overview of your activity and workflow status.</p>
+    </div>
+    <div class="page-actions">
+      <a class="btn btn-solid" href="{% url 'memo:create' %}">Create Memo</a>
+      <a class="btn btn-solid" href="{% url 'travel:list' %}">Travel Requests</a>
+    </div>
+  </div>
+
+  <section class="grid">
+    <a href="{% url 'core:action_center' %}" style="text-decoration:none; color:inherit;">
+      <div class="card">
+        <div class="card-title">My Pending Approvals</div>
+        <div class="metric">{{ total_pending_approvals }}</div>
+        <div class="muted">Items awaiting your action across all modules</div>
+      </div>
+    </a>
+
+    <div class="card">
+      <div class="card-title">My Open Requests</div>
+      <div class="metric">{{ total_open_requests }}</div>
+      <div class="muted">Submitted but not yet completed</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Notifications</div>
+      <div class="metric">{{ total_pending_approvals }}</div>
+      <div class="muted">Workflow items that need attention</div>
+    </div>
+
+  </section>
+
+<section class="grid" style="margin-top:18px;">
+
+  <a href="{% url 'memo:home' %}" style="text-decoration:none; color:inherit;">
+    <div class="card">
+      <div class="card-title">Memo Actions</div>
+      <div class="metric">{{ memo_needs_action_count }}</div>
+      <div class="muted">Memos awaiting your action</div>
+    </div>
+  </a>
+
+  <a href="{% url 'travel:list' %}" style="text-decoration:none; color:inherit;">
+    <div class="card">
+      <div class="card-title">Travel Actions</div>
+      <div class="metric">{{ travel_needs_action_count }}</div>
+      <div class="muted">Travel requests awaiting your action</div>
+    </div>
+  </a>
+
+  <a href="{% url 'loan:home' %}" style="text-decoration:none; color:inherit;">
+    <div class="card">
+      <div class="card-title">Loan Actions</div>
+      <div class="metric">{{ loan_needs_action_count }}</div>
+      <div class="muted">Loan items awaiting your action</div>
+    </div>
+  </a>
+
+  <a href="{% url 'stores:index' %}" style="text-decoration:none; color:inherit;">
+    <div class="card">
+      <div class="card-title">Stores Actions</div>
+      <div class="metric">{{ stores_needs_action_count|add:stores_restock_needs_action_count }}</div>
+      <div class="muted">Requisitions and restocks awaiting your action</div>
+    </div>
+  </a>
+
+  {% if accounts_needs_action %}
+  <a href="{% url 'accounts:index' %}" style="text-decoration:none; color:inherit;">
+    <div class="card">
+      <div class="card-title">Accounts Actions</div>
+      <div class="metric">{{ accounts_needs_action }}</div>
+      <div class="muted">Accounts items awaiting your action</div>  
+    </div>
+  </a>
+  {% endif %}
+
+  {% if transport_needs_action %}
+  <a href="{% url 'transport:home' %}" style="text-decoration:none; color:inherit;">
+    <div class="card">
+      <div class="card-title">Transport Actions</div>
+      <div class="metric">{{ transport_needs_action }}</div>
+      <div class="muted">Transport assignments awaiting your action</div>
+    </div>
+  </a>
+  {% endif %}
+
+  {% if admin_assist_needs_action %}
+  <a href="{% url 'admin_assist:index' %}" style="text-decoration:none; color:inherit;">
+    <div class="card">
+      <div class="card-title">Admin Assist Actions</div>
+      <div class="metric">{{ admin_assist_needs_action }}</div>
+      <div class="muted">Hotel booking items awaiting your action</div>
+    </div> 
+  </a>
+  {% endif %}
+
+</section>
+
+  <section class="two-col">
+    <div class="card">
+      <div class="card-title">Recent Activity</div>
+      <div class="empty">
+        Dashboard counts are now live. Next we will wire detailed cross-module action lists here.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Quick Links</div>
+      <div class="quick-links">
+        <a class="ql" href="{% url 'memo:create' %}">Submit Memo</a>
+        <a class="ql" href="{% url 'travel:list' %}">Request Travel</a>
+        <a class="ql" href="{% url 'stores:index' %}">Requisition Stores</a>
+        <a class="ql" href="{% url 'loan:home' %}">Loan Workflow</a>
+      </div>
+    </div>
+  </section>
+{% endblock %}

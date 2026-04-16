@@ -1,0 +1,502 @@
+from django.contrib import messages
+from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from core.services.ad_department import get_memo_ceo_user, get_user_department_code, get_user_manager
+from .forms import MemoForm
+from .models import FilingIndex, Memo, MemoAction
+from .services.memo_numbering import build_memo_reference
+
+
+def _get_department_root(department_code):
+    return FilingIndex.objects.filter(
+        full_path=f"MERA/{department_code}",
+        is_active=True,
+    ).first()
+
+@login_required
+def memo_list(request):
+    department_code = get_user_department_code(request.user)
+
+    is_endorser = request.user.groups.filter(name="MEMO_ENDORSER").exists()
+    is_approver = request.user.groups.filter(name="MEMO_CEO").exists()
+
+    # -----------------------------
+    # MEMOS NEEDING USER ACTION
+    # -----------------------------
+
+    if is_endorser:
+        needs_action = Memo.objects.filter(
+            current_holder=request.user,
+            status="SUBMITTED"
+        )
+
+    elif is_approver:
+        needs_action = Memo.objects.filter(
+            current_holder=request.user,
+            status="ENDORSED"
+        )
+
+    else:
+        needs_action = Memo.objects.none()
+
+    # -----------------------------
+    # MEMOS USER ALREADY ACTIONED
+    # -----------------------------
+
+    actioned = Memo.objects.filter(
+        actions__action_by=request.user
+    ).distinct()
+
+    # -----------------------------
+    # MEMOS CREATED BY USER
+    # -----------------------------
+
+    my_memos = Memo.objects.filter(
+        creator=request.user
+    )
+
+    # In progress (not finished)
+    my_in_progress = my_memos.exclude(
+        status__in=["APPROVED", "REJECTED", "ARCHIVED"]
+    )
+
+    # Completed memos
+    my_completed = my_memos.filter(
+        status__in=["APPROVED", "REJECTED"]
+    )
+
+    context = {
+        "department_code": department_code,
+        "is_endorser": is_endorser,
+        "is_approver": is_approver,
+        "needs_action": needs_action.select_related(
+            "creator",
+            "current_holder",
+            "through_user"
+        ).order_by("-created_at"),
+
+        "actioned": actioned.select_related(
+            "creator",
+            "current_holder"
+        ).order_by("-updated_at"),
+
+        "my_in_progress": my_in_progress.select_related(
+            "current_holder"
+        ).order_by("-created_at"),
+
+        "my_completed": my_completed.order_by("-updated_at"),
+    }
+
+    return render(
+        request,
+        "memo/list.html",
+        context
+    )
+
+@login_required
+def memo_create(request):
+    department_code = get_user_department_code(request.user)
+    department_root = _get_department_root(department_code)
+
+    if request.method == "POST":
+        form = MemoForm(request.POST, department_code=department_code)
+
+        if form.is_valid():
+            memo = form.save(commit=False)
+            memo.creator = request.user
+            memo.current_holder = request.user
+            memo.status = "DRAFT"
+
+            if department_root:
+                reference, memo_number = build_memo_reference(department_root)
+                memo.reference = reference
+                memo.memo_number = memo_number
+                memo.filing_index = department_root
+                memo.is_confidential = department_root.is_confidential
+            else:
+                form.add_error(None, f"Department root MERA/{department_code} was not found.")
+
+            action_type = request.POST.get("action_type", "draft")
+
+            if action_type == "submit":
+                selected_endorser = form.cleaned_data.get("through_user")
+                domain_password = form.cleaned_data.get("domain_password", "").strip()
+
+                if not selected_endorser:
+                    form.add_error("through_user", "Please select an endorser before submitting.")
+                elif not domain_password:
+                    form.add_error("domain_password", "Please enter your domain password to submit.")
+                else:
+                    auth_user = authenticate(
+                        request,
+                        username=request.user.username,
+                        password=domain_password,
+                    )
+                    if auth_user is None:
+                        form.add_error("domain_password", "Domain password is incorrect.")
+                    else:
+                        memo.status = "SUBMITTED"
+                        memo.to_user = form.cleaned_data.get("to_user")
+                        memo.through_user = selected_endorser
+                        memo.current_holder = selected_endorser
+
+            if not form.errors:
+                memo.save()
+                MemoAction.objects.create(
+                    memo=memo,
+                    action="SUBMIT" if memo.status == "SUBMITTED" else "DRAFT_SAVE",
+                    action_by=request.user,
+                    from_user=request.user,
+                    to_user=memo.current_holder if memo.status == "SUBMITTED" else None,
+                    comment="Memo submitted to endorser" if memo.status == "SUBMITTED" else "Draft saved",
+                )
+                if memo.status == "SUBMITTED":
+                    messages.success(request, f"Memo {memo.reference} submitted successfully.")
+                else:
+                    messages.success(request, "Draft saved successfully.")
+
+                return redirect("memo:home")
+    else:
+
+        suggested_manager = get_user_manager(request.user)
+        initial = {}
+
+        if suggested_manager:
+            initial["through_user"] = suggested_manager
+
+        form = MemoForm(initial=initial, department_code=department_code)
+
+    return render(
+        request,
+        "memo/create.html",
+        {
+            "form": form,
+            "department_code": department_code,
+            "department_root": department_root,
+        },
+    )
+
+
+@login_required
+@require_POST
+def memo_workflow_action(request, memo_id):
+    memo = get_object_or_404(
+        Memo.objects.select_related(
+            "creator",
+            "current_holder",
+            "to_user",
+            "through_user",
+        ),
+        pk=memo_id,
+    )
+
+    action_type = (request.POST.get("action_type") or "").strip().lower()
+    comment = (request.POST.get("comment") or "").strip()
+
+    is_endorser = request.user.groups.filter(name="MEMO_ENDORSER").exists()
+    is_ceo = request.user.groups.filter(name="MEMO_CEO").exists()
+
+    if memo.current_holder_id != request.user.id:
+        messages.error(request, "This memo is not currently assigned to you.")
+        return redirect("memo:home")
+
+    if action_type == "endorse":
+        if not is_endorser or memo.status != "SUBMITTED":
+            messages.error(request, "You are not allowed to endorse this memo.")
+            return redirect("memo:home")
+
+        ceo_user = get_memo_ceo_user()
+        if ceo_user is None:
+            messages.error(request, "No CEO approver is configured in MEMO_CEO.")
+            return redirect("memo:home")
+
+        previous_holder = memo.current_holder
+        memo.status = "ENDORSED"
+        memo.current_holder = ceo_user
+        memo.save(update_fields=["status", "current_holder", "updated_at"])
+
+        MemoAction.objects.create(
+            memo=memo,
+            action="ENDORSE",
+            action_by=request.user,
+            from_user=previous_holder,
+            to_user=ceo_user,
+            comment=comment or "Memo endorsed and sent to CEO for approval.",
+        )
+        messages.success(request, f"✔ Memo {memo.reference} endorsed and routed to CEO.")
+
+    elif action_type == "redirect":
+        if not is_endorser or memo.status != "SUBMITTED":
+            messages.error(request, "You are not allowed to redirect this memo.")
+            return redirect("memo:home")
+
+        redirect_user_id = request.POST.get("redirect_user")
+        User = get_user_model()
+        redirect_user = User.objects.filter(
+            pk=redirect_user_id,
+            is_active=True,
+            groups__name="MEMO_ENDORSER",
+        ).distinct().first()
+
+        if redirect_user is None:
+            messages.error(request, "Please select a valid endorser to forward this memo to.")
+            return redirect("memo:home")
+
+        if redirect_user.id == request.user.id:
+            messages.error(request, "You cannot forward the memo to yourself.")
+            return redirect("memo:home")
+
+        previous_holder = memo.current_holder
+        memo.status = "SUBMITTED"
+        memo.through_user = redirect_user
+        memo.current_holder = redirect_user
+        memo.save(update_fields=["status", "through_user", "current_holder", "updated_at"])
+
+        MemoAction.objects.create(
+            memo=memo,
+            action="REDIRECT",
+            action_by=request.user,
+            from_user=previous_holder,
+            to_user=redirect_user,
+            comment=comment or "Memo forwarded to another endorser.",
+        )
+        messages.info(request, f"✔ Memo {memo.reference} redirected to another endorser.")
+
+    elif action_type == "request_changes":
+        if not ((is_endorser and memo.status == "SUBMITTED") or (is_ceo and memo.status == "ENDORSED")):
+            messages.error(request, "You are not allowed to request changes for this memo.")
+            return redirect("memo:home")
+
+        previous_holder = memo.current_holder
+        memo.status = "DRAFT"
+        memo.current_holder = memo.creator
+        memo.save(update_fields=["status", "current_holder", "updated_at"])
+
+        MemoAction.objects.create(
+            memo=memo,
+            action="REQUEST_AMENDMENTS",
+            action_by=request.user,
+            from_user=previous_holder,
+            to_user=memo.creator,
+            comment=comment or "Amendments requested. Memo returned to draft for creator updates.",
+        )
+        messages.warning(request, f"✔ Amendments requested for memo {memo.reference}. Memo returned to draft.")
+
+    elif action_type == "reject":
+        if not ((is_endorser and memo.status == "SUBMITTED") or (is_ceo and memo.status == "ENDORSED")):
+            messages.error(request, "You are not allowed to reject this memo.")
+            return redirect("memo:home")
+
+        previous_holder = memo.current_holder
+        memo.status = "REJECTED"
+        memo.current_holder = memo.creator
+        memo.save(update_fields=["status", "current_holder", "updated_at"])
+
+        MemoAction.objects.create(
+            memo=memo,
+            action="REJECT",
+            action_by=request.user,
+            from_user=previous_holder,
+            to_user=memo.creator,
+            comment=comment or "Memo rejected.",
+        )
+        messages.error(request, f"✖ Memo {memo.reference} rejected.")
+
+    elif action_type == "approve":
+        if not is_ceo or memo.status != "ENDORSED":
+            messages.error(request, "You are not allowed to approve this memo.")
+            return redirect("memo:home")
+
+        previous_holder = memo.current_holder
+        memo.status = "APPROVED"
+        memo.current_holder = None
+        memo.save(update_fields=["status", "current_holder", "updated_at"])
+
+        MemoAction.objects.create(
+            memo=memo,
+            action="APPROVE",
+            action_by=request.user,
+            from_user=previous_holder,
+            to_user=None,
+            comment=comment or "Memo approved.",
+        )
+        messages.success(request, f"✔ Memo {memo.reference} approved successfully.")
+
+    else:
+        messages.error(request, "Unknown workflow action.")
+
+    return redirect("memo:home")
+
+
+@login_required
+def filing_children_api(request):
+    parent_id = request.GET.get("parent_id")
+    if not parent_id:
+        return JsonResponse({"results": []})
+
+    children = FilingIndex.objects.filter(
+        parent_id=parent_id,
+        is_active=True,
+    ).order_by("code_part", "title")
+
+    return JsonResponse(
+        {
+            "results": [
+                {
+                    "id": item.id,
+                    "code_part": item.code_part,
+                    "title": item.title,
+                    "full_path": item.full_path,
+                    "is_confidential": item.is_confidential,
+                }
+                for item in children
+            ]
+        }
+    )
+
+@login_required
+def filing_children(request):
+    return filing_children_api(request)
+
+@login_required
+def memo_detail(request,memo_id):
+    memo = get_object_or_404(
+        Memo.objects.select_related(
+            "filing_index",
+            "creator",
+            "current_holder",
+            "to_user",
+            "through_user",
+        ),
+        pk=memo_id,
+    )
+
+    if memo.status == "AMENDMENTS_REQUESTED" and memo.creator_id == request.user.id:
+        return redirect("memo:edit", memo_id=memo.id)
+
+    actions = memo.actions.select_related(
+        "action_by",
+        "from_user",
+        "to_user",
+    ).order_by("created_at")
+
+    is_endorser = request.user.groups.filter(name="MEMO_ENDORSER").exists()
+    is_ceo = request.user.groups.filter(name="MEMO_CEO").exists()
+    is_current_holder = memo.current_holder_id == request.user.id if memo.current_holder_id else False
+
+    can_endorse = is_current_holder and is_endorser and memo.status == "SUBMITTED"
+    can_redirect = can_endorse
+    can_request_changes = is_current_holder and (
+        (is_endorser and memo.status == "SUBMITTED") or
+        (is_ceo and memo.status == "ENDORSED")
+    )
+    can_reject = can_request_changes
+    can_approve = is_current_holder and is_ceo and memo.status == "ENDORSED"
+
+    User = get_user_model()
+    redirect_endorsers = User.objects.filter(
+        is_active=True,
+        groups__name="MEMO_ENDORSER",
+    ).exclude(pk=request.user.pk).distinct().order_by("first_name", "last_name", "username")
+
+    ceo_user = get_memo_ceo_user()
+
+    if memo.status == "SUBMITTED":
+        next_step_label = "Awaiting endorser action"
+    elif memo.status == "ENDORSED":
+        next_step_label = "Awaiting CEO approval"
+    elif memo.status == "AMENDMENTS_REQUESTED":
+        next_step_label = "Awaiting creator amendments"
+    elif memo.status == "APPROVED":
+        next_step_label = "Workflow complete"
+    elif memo.status == "REJECTED":
+        next_step_label = "Workflow ended - memo rejected"
+    else:
+        next_step_label = memo.get_status_display()
+
+    return render(
+        request,
+        "memo/detail.html",
+        {
+            "memo": memo,
+            "actions": actions,
+            "department_code": get_user_department_code(request.user),
+            "is_endorser": is_endorser,
+            "is_ceo": is_ceo,
+            "is_current_holder": is_current_holder,
+            "can_endorse": can_endorse,
+            "can_redirect": can_redirect,
+            "can_request_changes": can_request_changes,
+            "can_reject": can_request_changes,
+            "can_approve": can_approve,
+            "redirect_endorsers": redirect_endorsers,
+            "ceo_user": ceo_user,
+            "next_step_label": next_step_label,
+        },
+    )
+
+
+@login_required
+def memo_edit(request, memo_id):
+    memo = get_object_or_404(Memo, pk=memo_id)
+
+    if memo.creator != request.user:
+        messages.error(request, "You are not allowed to edit this memo.")
+        return redirect("memo:home")
+
+    if memo.status not in ["DRAFT", "AMENDMENTS_REQUESTED"]:
+        messages.error(request, "Only draft memos can be edited.")
+        return redirect("memo:detail", memo_id=memo.id)
+
+    department_code = get_user_department_code(request.user)
+
+    if request.method == "POST":
+        form = MemoForm(request.POST, instance=memo, department_code=department_code)
+
+        if form.is_valid():
+            memo = form.save(commit=False)
+
+            action_type = request.POST.get("action_type", "draft")
+
+            if action_type == "submit":
+                selected_endorser = form.cleaned_data.get("through_user")
+
+                if not selected_endorser:
+                    form.add_error("through_user", "Please select an endorser before submitting.")
+                else:
+                    memo.status = "SUBMITTED"
+                    memo.current_holder = selected_endorser
+                    memo.through_user = selected_endorser
+
+            memo.save()
+
+            MemoAction.objects.create(
+                memo=memo,
+                action="SUBMIT" if memo.status == "SUBMITTED" else "DRAFT_SAVE",
+                action_by=request.user,
+                from_user=request.user,
+                to_user=memo.current_holder,
+                comment="Memo resubmitted after amendments" if memo.status == "SUBMITTED" else "Draft updated",
+            )
+
+            messages.success(request, "Memo updated successfully.")
+
+            return redirect("memo:home")
+
+    else:
+        form = MemoForm(instance=memo, department_code=department_code)
+
+    return render(
+        request,
+        "memo/create.html",
+        {
+            "form": form,
+            "department_code": department_code,
+            "editing": True,
+            "memo": memo,
+        },
+    )

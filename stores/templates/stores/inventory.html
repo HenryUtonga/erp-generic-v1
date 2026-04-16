@@ -1,0 +1,201 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Stores Inventory | MERA MIS{% endblock %}
+
+{% block content %}
+<style>
+.memo-dashboard-section{
+margin-bottom:32px;
+}
+
+.memo-section-title{
+font-size:1.15rem;
+font-weight:700;
+color:#111827;
+margin-bottom:6px;
+}
+
+.memo-section-subtitle{
+font-size:.95rem;
+color:#6b7280;
+margin-bottom:16px;
+}
+
+.memo-table-card{
+border:1px solid #e6eaee;
+border-radius:14px;
+background:white;
+padding:20px;
+margin-bottom:20px;
+}
+
+.memo-block-title{
+font-size:1rem;
+font-weight:700;
+color:#1f2937;
+margin-bottom:14px;
+}
+
+.memo-table{
+width:100%;
+border-collapse:collapse;
+}
+
+.memo-table thead{
+background:#f8fafc;
+}
+
+.memo-table th{
+font-size:13px;
+text-transform:uppercase;
+letter-spacing:.4px;
+color:#6b7280;
+padding:14px 16px;
+border-bottom:1px solid #e5e7eb;
+}
+
+.memo-table td{
+padding:16px;
+border-bottom:1px solid #f1f5f9;
+vertical-align:middle;
+}
+
+.memo-table tr:hover{
+background:#f9fafb;
+}
+
+.memo-empty{
+text-align:center;
+padding:36px 20px;
+color:#6b7280;
+}
+
+.memo-empty h6{
+font-weight:700;
+color:#374151;
+margin-bottom:8px;
+}
+
+.stock-low{
+font-weight:700;
+color:#b91c1c;
+}
+
+.stock-ok{
+font-weight:600;
+color:#166534;
+}
+
+@media (max-width: 768px){
+.memo-table th,
+.memo-table td{
+padding:12px 10px;
+font-size:.92rem;
+}
+}
+</style>
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Stores Inventory</h2>
+      <p class="text-muted mb-0">Current stock balances and low stock monitoring.</p>
+    </div>
+
+    <div>
+      <a href="{% url 'stores:restock_create' %}" class="btn btn-solid">
+        Re-stock
+      </a>
+      <a href="{% url 'stores:item_create' %}" class="btn btn-solid">
+        + Add Item
+      </a>
+    </div>
+  </div>
+
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Low Stock Items</div>
+    <div class="memo-section-subtitle">Items that have reached or fallen below their reorder level.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Needs Replenishment</div>
+
+      {% if low_stock_items %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Available</th>
+              <th>Reorder Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in low_stock_items %}
+            <tr>
+              <td>{{ item.name }}</td>
+              <td>{{ item.category.name|default:"—" }}</td>
+              <td class="stock-low">{{ item.quantity_available }}</td>
+              <td>{{ item.reorder_level }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No low stock items</h6>
+        <p class="mb-0">All stock items are currently above their reorder level.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">All Inventory</div>
+    <div class="memo-section-subtitle">Complete inventory listing across all categories.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Available Stock</div>
+
+      {% if items %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Available</th>
+              <th>Reorder Level</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td>{{ item.name }}</td>
+              <td>{{ item.category.name|default:"—" }}</td>
+              <td>{{ item.quantity_available }}</td>
+              <td>{{ item.reorder_level }}</td>
+              <td>
+                {% if item.quantity_available <= item.reorder_level %}
+                  <span class="stock-low">Low Stock</span>
+                {% else %}
+                  <span class="stock-ok">Available</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No inventory loaded</h6>
+        <p class="mb-0">No stock items have been added yet.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

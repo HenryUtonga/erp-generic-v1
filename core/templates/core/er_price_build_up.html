@@ -1,0 +1,35 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}ER price build up | MERA MIS{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="h1">ER price build up</h1>
+      <p class="muted">Restricted internal tool for fuel price calculations.</p>
+    </div>
+  </div>
+
+  <section class="two-col">
+    <div class="card">
+      <div class="card-title">Status</div>
+      <div class="empty">
+        Workflow: <b>Inputs → Build (run engines) → Review → Report</b><br><br>
+        Step 1: create a run, enter inputs per fuel, and save.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Quick actions</div>
+      <div class="quick-links">
+        <a class="ql" href="{% url er_pricing:run_create %}">Create New Run</a>
+        <a class="ql" href="{% url er_pricing:run_list %}">Open Existing Run</a>
+        <!-- Add the Build Prices button here -->
+        <form method="post" action="{% url er_pricing:run_build run_id=run.id %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Build Prices</button>
+        </form>
+      </div>
+    </div>
+  </section>
+{% endblock %}

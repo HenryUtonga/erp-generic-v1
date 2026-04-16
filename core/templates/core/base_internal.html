@@ -1,0 +1,1042 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+
+<style>
+.memo-dashboard-section{
+margin-bottom:32px;
+}
+
+.memo-section-title{
+font-size:1.15rem;
+font-weight:700;
+color:#111827;
+margin-bottom:6px;
+}
+
+.memo-section-subtitle{
+font-size:.95rem;
+color:#6b7280;
+margin-bottom:16px;
+}
+
+.memo-table-card{
+border:1px solid #e6eaee;
+border-radius:14px;
+background:white;
+padding:20px;
+margin-bottom:20px;
+}
+
+.memo-block-title{
+font-size:1rem;
+font-weight:700;
+color:#1f2937;
+margin-bottom:14px;
+}
+
+.memo-table{
+width:100%;
+border-collapse:collapse;
+}
+
+.memo-table thead{
+background:#f8fafc;
+}
+
+.memo-table th{
+font-size:13px;
+text-transform:uppercase;
+letter-spacing:.4px;
+color:#6b7280;
+padding:14px 16px;
+border-bottom:1px solid #e5e7eb;
+text-align:left;
+}
+
+.memo-table td{
+padding:16px;
+border-bottom:1px solid #f1f5f9;
+vertical-align:middle;
+text-align:left;
+}
+
+.memo-table tr:hover{
+background:#f9fafb;
+}
+
+.memo-ref{
+font-weight:700;
+color:#2563eb;
+text-decoration:none;
+}
+
+.memo-ref:hover{
+text-decoration:underline;
+}
+
+.memo-status{
+padding:4px 10px;
+border-radius:999px;
+font-size:12px;
+font-weight:600;
+display:inline-block;
+}
+
+.status-draft{
+background:#f3f4f6;
+color:#374151;
+}
+
+.status-submitted{
+background:#e0f2fe;
+color:#0369a1;
+}
+
+.status-endorsed{
+background:#fef3c7;
+color:#92400e;
+}
+
+.status-under_review{
+background:#fef3c7;
+color:#92400e;
+}
+
+.status-approved{
+background:#dcfce7;
+color:#166534;
+}
+
+.status-rejected{
+background:#fee2e2;
+color:#991b1b;
+}
+
+.status-amendments_requested{
+background:#fef3c7;
+color:#9a3412;
+}
+
+.status-processed{
+background:#ede9fe;
+color:#5b21b6;
+}
+
+.status-cancelled{
+background:#f3f4f6;
+color:#374151;
+}
+
+.memo-empty{
+text-align:center;
+padding:36px 20px;
+color:#6b7280;
+}
+
+.memo-empty h6{
+font-weight:700;
+color:#374151;
+margin-bottom:8px;
+}
+
+@media (max-width: 768px){
+.memo-table th,
+.memo-table td{
+padding:12px 10px;
+font-size:.92rem;
+}
+}
+.memo-wrapper{
+max-width:1100px;
+margin:auto;
+}
+
+.memo-card{
+border:1px solid #e6eaee;
+border-radius:14px;
+background:white;
+padding:32px;
+}
+
+.memo-section{
+background:#fbfcfd;
+border:1px solid #e6eaee;
+border-radius:12px;
+padding:22px;
+margin-bottom:24px;
+}
+
+.memo-section-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:18px;
+border-bottom:1px solid #e9edf2;
+padding-bottom:10px;
+}
+
+.memo-section-title{
+font-weight:700;
+font-size:1.05rem;
+color:#1f2937;
+}
+
+.memo-section-badge{
+font-size:11px;
+font-weight:600;
+letter-spacing:.3px;
+text-transform:uppercase;
+background:#f2f5f8;
+border:1px solid #e4e8ec;
+padding:4px 10px;
+border-radius:999px;
+color:#6b7280;
+}
+
+.memo-grid{
+display:grid;
+grid-template-columns:180px 1fr;
+gap:14px 20px;
+align-items:start;
+}
+
+.memo-label{
+font-weight:600;
+color:#374151;
+font-size:.95rem;
+}
+
+.memo-value{
+color:#111827;
+}
+
+.memo-display-field{
+background:#ffffff;
+border:1px solid #d6dbe1;
+border-radius:8px;
+padding:10px 12px;
+min-height:42px;
+display:flex;
+align-items:center;
+width:100%;
+}
+
+.memo-body{
+border:1px solid #d6dbe1;
+border-radius:8px;
+padding:14px 16px;
+background:#ffffff;
+min-height:220px;
+line-height:1.7;
+width:100%;
+}
+
+.memo-meta-grid{
+display:grid;
+grid-template-columns:repeat(3, 1fr);
+gap:16px;
+margin-bottom:22px;
+}
+
+.memo-meta-card{
+background:#ffffff;
+border:1px solid #e6eaee;
+border-radius:10px;
+padding:14px 16px;
+}
+
+.memo-meta-title{
+font-size:.78rem;
+font-weight:700;
+text-transform:uppercase;
+letter-spacing:.4px;
+color:#6b7280;
+margin-bottom:6px;
+}
+
+.memo-meta-value{
+font-size:1rem;
+font-weight:600;
+color:#111827;
+}
+
+.memo-table-wrap{
+overflow-x:auto;
+border:1px solid #e6eaee;
+border-radius:10px;
+background:#fff;
+}
+
+.memo-form-row{
+margin-bottom:18px;
+}
+
+.memo-form-row label{
+display:block;
+font-weight:600;
+margin-bottom:8px;
+color:#374151;
+}
+
+.memo-form-row input,
+.memo-form-row select,
+.memo-form-row textarea{
+width:100%;
+border:1px solid #d6dbe1;
+border-radius:8px;
+padding:10px 12px;
+min-height:42px;
+background:#fff;
+}
+
+.memo-form-row textarea{
+min-height:120px;
+}
+
+.memo-help{
+font-size:12px;
+color:#6b7280;
+margin-top:6px;
+}
+
+.memo-actions{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+margin-top:20px;
+}
+
+.workflow-banner{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:16px;
+background:#ffffff;
+border:1px solid #e6eaee;
+border-radius:12px;
+padding:16px 18px;
+margin-bottom:18px;
+}
+
+.workflow-banner-left{
+display:flex;
+flex-direction:column;
+gap:4px;
+}
+
+.workflow-banner-title{
+font-size:.82rem;
+font-weight:700;
+text-transform:uppercase;
+letter-spacing:.4px;
+color:#6b7280;
+}
+
+.workflow-banner-value{
+font-size:1.02rem;
+font-weight:700;
+color:#111827;
+}
+
+.workflow-role-chip{
+display:inline-flex;
+align-items:center;
+padding:6px 12px;
+border-radius:999px;
+font-size:12px;
+font-weight:700;
+letter-spacing:.2px;
+border:1px solid #dbe4ee;
+background:#f8fafc;
+color:#334155;
+}
+
+.workflow-role-endorser{
+background:#eff6ff;
+border-color:#bfdbfe;
+color:#1d4ed8;
+}
+
+.workflow-role-approver{
+background:#f0fdf4;
+border-color:#bbf7d0;
+color:#166534;
+}
+
+@media (max-width: 768px){
+.memo-grid{
+grid-template-columns:1fr;
+}
+.memo-meta-grid{
+grid-template-columns:1fr;
+}
+.workflow-banner{
+flex-direction:column;
+align-items:flex-start;
+}
+}
+
+.form-shell{
+max-width:1100px;
+margin:auto;
+}
+
+.form-page-title{
+font-size:2rem;
+font-weight:800;
+color:#163126;
+margin-bottom:6px;
+}
+
+.form-page-subtitle{
+color:#667085;
+margin-bottom:24px;
+font-size:1.05rem;
+}
+
+.form-card{
+border:1px solid #e6eaee;
+border-radius:14px;
+background:white;
+padding:32px;
+box-shadow:0 1px 2px rgba(16,24,40,.04);
+}
+
+.form-section{
+background:#fbfcfd;
+border:1px solid #e6eaee;
+border-radius:12px;
+padding:22px;
+margin-bottom:24px;
+}
+
+.form-section-header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:18px;
+border-bottom:1px solid #e9edf2;
+padding-bottom:10px;
+}
+
+.form-section-title{
+font-weight:700;
+font-size:1.05rem;
+color:#1f2937;
+}
+
+.form-section-badge{
+font-size:11px;
+font-weight:600;
+letter-spacing:.3px;
+text-transform:uppercase;
+background:#f2f5f8;
+border:1px solid #e4e8ec;
+padding:4px 10px;
+border-radius:999px;
+color:#6b7280;
+}
+
+.form-grid{
+display:grid;
+grid-template-columns:180px 1fr;
+gap:14px 20px;
+align-items:center;
+}
+
+.form-label{
+font-weight:600;
+color:#374151;
+font-size:.95rem;
+}
+
+.form-value input,
+.form-value select,
+.form-value textarea{
+width:100%;
+border:1px solid #d6dbe1;
+border-radius:8px;
+padding:10px 12px;
+min-height:42px;
+background:#fff;
+font-size:0.98rem;
+color:#111827;
+}
+
+.form-value textarea{
+min-height:160px;
+}
+
+.form-value input[readonly],
+.form-value select[readonly],
+.form-value textarea[readonly]{
+background:#f8fafc;
+color:#374151;
+}
+
+.form-help{
+font-size:12px;
+color:#6b7280;
+margin-top:6px;
+}
+
+.form-actions{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+margin-top:20px;
+}
+
+.form-alert{
+margin-bottom:20px;
+border:2px solid #fecaca;
+background:#fef2f2;
+color:#991b1b;
+border-radius:10px;
+padding:14px 16px;
+}
+
+.form-alert-title{
+font-weight:700;
+margin-bottom:8px;
+}
+
+.form-toolbar{
+display:flex;
+gap:6px;
+margin-bottom:10px;
+}
+
+.form-toolbar button{
+border-radius:999px;
+}
+
+.form-select-enhanced .ts-wrapper{
+width:100%;
+font-size:1rem;
+}
+
+.form-select-enhanced .ts-control{
+border:1px solid #d6dbe1 !important;
+border-radius:8px !important;
+min-height:42px !important;
+padding:8px 10px !important;
+background:#fff !important;
+box-shadow:none !important;
+display:flex !important;
+align-items:center !important;
+}
+
+.form-select-enhanced .ts-wrapper.focus .ts-control{
+border-color:#b8c7db !important;
+box-shadow:0 0 0 3px rgba(59,130,246,0.08) !important;
+}
+
+.form-select-enhanced .ts-control input{
+min-width:120px !important;
+}
+
+.form-select-enhanced .ts-dropdown{
+border:1px solid #d6dbe1 !important;
+border-radius:8px !important;
+margin-top:6px !important;
+box-shadow:0 10px 24px rgba(15,23,42,0.08) !important;
+overflow:hidden !important;
+z-index:2000 !important;
+}
+
+.form-select-enhanced .ts-dropdown .option,
+.form-select-enhanced .ts-dropdown .active{
+padding:10px 12px !important;
+font-size:.96rem !important;
+}
+
+.form-select-enhanced .ts-dropdown .active{
+background:#f3f6fa !important;
+color:#111827 !important;
+}
+
+.form-select-enhanced .item{
+background:transparent !important;
+border:none !important;
+padding:0 !important;
+margin:0 !important;
+color:#374151 !important;
+}
+
+.form-select-enhanced .ts-placeholder{
+color:#9ca3af !important;
+}
+
+@media (max-width: 768px){
+.form-grid{
+grid-template-columns:1fr;
+}
+.form-card{
+padding:20px;
+}
+.form-section{
+padding:18px;
+}
+.form-page-title{
+font-size:1.7rem;
+}
+}
+.travel-table{
+width:100%;
+border-collapse:collapse;
+background:#fff;
+border:1px solid #e6eaee;
+border-radius:10px;
+overflow:hidden;
+}
+
+.travel-table th,
+.travel-table td{
+padding:12px 10px;
+border-bottom:1px solid #eef2f6;
+vertical-align:middle;
+text-align:left;
+}
+
+.travel-table th{
+background:#f8fafc;
+font-weight:700;
+color:#374151;
+font-size:.92rem;
+}
+
+.travel-table tr:last-child td{
+border-bottom:none;
+}
+
+.travel-table input,
+.travel-table select,
+.travel-table textarea{
+width:100%;
+border:1px solid #d6dbe1;
+border-radius:8px;
+padding:8px 10px;
+min-height:40px;
+background:#fff;
+}
+
+.travel-table .readonly-cell{
+background:#f8fafc;
+border:1px solid #d6dbe1;
+border-radius:8px;
+padding:8px 10px;
+min-height:40px;
+display:flex;
+align-items:center;
+color:#374151;
+}
+
+.travel-table-wrap{
+overflow-x:auto;
+}
+
+@media (max-width: 768px){
+.travel-table{
+display:block;
+overflow-x:auto;
+white-space:nowrap;
+}
+}
+.batch-hero{
+background:#ffffff;
+border-radius:18px;
+padding:22px 24px;
+box-shadow:0 1px 2px rgba(16,24,40,.06);
+margin-bottom:18px;
+}
+
+.batch-ref{
+font-size:30px;
+font-weight:800;
+line-height:1.1;
+margin:0 0 6px 0;
+color:#163126;
+}
+
+.batch-sub{
+color:#667085;
+margin:0;
+}
+
+.status-pill{
+display:inline-block;
+padding:6px 12px;
+border-radius:999px;
+font-size:12px;
+font-weight:700;
+letter-spacing:.02em;
+margin-top:12px;
+}
+
+.status-open{
+background:#ecfdf3;
+color:#027a48;
+border:1px solid #abefc6;
+}
+
+.status-processed{
+background:#eff8ff;
+color:#175cd3;
+border:1px solid #b2ddff;
+}
+
+.stats-grid{
+display:grid;
+grid-template-columns:repeat(4,minmax(0,1fr));
+gap:14px;
+margin-bottom:18px;
+}
+
+.stat-card{
+background:#ffffff;
+border-radius:18px;
+padding:18px 20px;
+box-shadow:0 1px 2px rgba(16,24,40,.06);
+}
+
+.stat-label{
+font-size:12px;
+text-transform:uppercase;
+letter-spacing:.04em;
+color:#667085;
+margin-bottom:8px;
+font-weight:700;
+}
+
+.stat-value{
+font-size:28px;
+font-weight:800;
+color:#101828;
+line-height:1.1;
+}
+
+.stat-sub{
+margin-top:8px;
+color:#667085;
+font-size:13px;
+}
+
+.totals-grid{
+display:grid;
+grid-template-columns:repeat(4,minmax(0,1fr));
+gap:14px;
+margin-bottom:18px;
+}
+
+.total-card{
+background:#ffffff;
+border-radius:18px;
+padding:18px 20px;
+box-shadow:0 1px 2px rgba(16,24,40,.06);
+}
+
+.total-card .label{
+font-size:12px;
+text-transform:uppercase;
+color:#667085;
+font-weight:700;
+letter-spacing:.04em;
+margin-bottom:8px;
+}
+
+.total-card .value{
+font-size:24px;
+font-weight:800;
+color:#101828;
+line-height:1.1;
+}
+
+.action-bar{
+margin:16px 0 20px 0;
+}
+
+.btn-strong{
+display:inline-block;
+background:#1570ef;
+color:#fff;
+border:none;
+border-radius:12px;
+padding:12px 18px;
+font-weight:700;
+cursor:pointer;
+}
+
+.btn-strong:hover{
+opacity:.95;
+}
+
+.traveller-block{
+background:#ffffff;
+border-radius:18px;
+padding:18px 20px;
+box-shadow:0 1px 2px rgba(16,24,40,.06);
+margin-bottom:14px;
+}
+
+.traveller-head{
+display:flex;
+justify-content:space-between;
+gap:12px;
+align-items:flex-start;
+margin-bottom:12px;
+}
+
+.traveller-name{
+font-size:22px;
+font-weight:800;
+color:#163126;
+margin:0;
+}
+
+.traveller-meta{
+color:#667085;
+margin-top:4px;
+}
+
+.traveller-total{
+text-align:right;
+}
+
+.traveller-total .label{
+font-size:12px;
+text-transform:uppercase;
+color:#667085;
+font-weight:700;
+letter-spacing:.04em;
+}
+
+.traveller-total .value{
+font-size:24px;
+font-weight:800;
+color:#101828;
+}
+
+.mini-grid{
+display:grid;
+grid-template-columns:repeat(4,minmax(0,1fr));
+gap:12px;
+}
+
+.mini-box{
+background:#f8fafc;
+border:1px solid #eaecf0;
+border-radius:14px;
+padding:12px 14px;
+}
+
+.mini-box .k{
+font-size:11px;
+text-transform:uppercase;
+color:#667085;
+font-weight:700;
+letter-spacing:.04em;
+margin-bottom:6px;
+}
+
+.mini-box .v{
+font-size:18px;
+font-weight:800;
+color:#101828;
+}
+
+@media (max-width: 1100px){
+.stats-grid,.totals-grid,.mini-grid{
+grid-template-columns:repeat(2,minmax(0,1fr));
+}
+}
+
+@media (max-width: 700px){
+.stats-grid,.totals-grid,.mini-grid{
+grid-template-columns:1fr;
+}
+.traveller-head{
+flex-direction:column;
+}
+.traveller-total{
+text-align:left;
+}
+}
+
+</style>
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}MERA MIS{% endblock %}</title>
+
+  <link rel="stylesheet" href="{% static 'core/css/internal.css' %}?v=20260308_01">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="logo-wrap">
+        <a href="{% url 'core:dashboard' %}">
+            <img class="brand-logo" src="{% static 'core/img/LOGO.png' %}" alt="MERA">
+        </a>
+      </div>
+
+      <div class="brand-meta">
+        <div class="brand-title">Malawi Energy Regulatory Authority</div>
+        <div class="brand-tagline">Regulating Energy for sustainable development</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="user-chip">
+        <span class="user-chip-label">Active user</span>
+        <strong>{{ request.user.get_full_name|default:request.user.username }}</strong>
+      </div>
+
+      {% if is_auditor %}
+        {% if audit_mode %}
+          <a class="btn btn-ghost" href="{% url 'core:exit_audit_mode' %}">Exit Audit Mode</a>
+        {% else %}
+          <a class="btn btn-ghost" href="{% url 'core:enter_audit_mode' %}">Enter Audit Mode</a>
+        {% endif %}
+      {% endif %}
+
+      <form method="post" action="{% url 'logout' %}" style="margin:0; display:inline;">
+        {% csrf_token %}
+        <button class="btn btn-solid" type="submit">Logout</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="nav-section">
+      <div class="nav-title">General</div>
+      <a class="nav-link active" href="{% url 'core:dashboard' %}">Dashboard</a>
+      <a class="nav-link" href="#">My Tasks</a>
+      <a class="nav-link" href="#">Notifications</a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-title">Workflows</div>
+      <a class="nav-link" href="{% url 'memo:home' %}">Memos</a>
+      <a class="nav-link {% if request.path|slice:":8" == "/travel/" %}active{% endif %}" href="{% url 'travel:list' %}">Travel</a>
+      <a class="nav-link" href="https://maneps.mw/auth/login" target="_blank">Procurement</a>
+      <a class="nav-link {% if request.path|slice:":6" == "/loan/" %}active{% endif %}"  href="{% url 'loan:home' %}">Loan</a>
+      <a class="nav-link {% if request.path|slice:":8" == "/stores/" %}active{% endif %}" href="{% url 'stores:index' %}">Stores Requisitions</a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-title">Internal Systems</div>
+
+      {% for g in request.user.groups.all %}
+        {% if g.name == "ER_Price_Build_Up" %}
+          <a class="nav-link {% if request.path|slice:":11" == "/er-pricing/" %}active{% endif %}"
+             href="{% url "er_pricing:home" %}">ER price build up</a>
+        {% endif %}
+      {% endfor %}
+
+      {% for g in request.user.groups.all %}
+        {% if g.name == "BUDGET_TEAM" or g.name == "ER_Price_Build_Up" %}
+          <a class="nav-link {% if request.path|slice:":8" == "/budget/" %}active{% endif %}"
+             href="{% url "budget:home" %}">Budget Management</a>
+        {% endif %}
+      {% endfor %}
+
+      {% for g in request.user.groups.all %}
+        {% if g.name == "HR_TRANSPORT" %}
+          <a class="nav-link {% if request.path == '/transport/' %}active{% endif %}"
+             href="{% url 'transport:home' %}">HR/Admin Management</a>
+        {% endif %}
+      {% endfor %}
+
+      {% for g in request.user.groups.all %}
+        {% if g.name == "HR_TRANSPORT" %}
+          <a class="nav-link {% if request.path == '/transport/employee-profiles/' %}active{% endif %}"
+             href="{% url 'transport:employee_profiles' %}">
+             Employee Profile
+          </a>
+        {% endif %}
+      {% endfor %}     
+
+      {% for g in request.user.groups.all %}
+        {% if g.name == "HR_ADMIN_ASSIST" %}
+          <a class="nav-link {% if request.path|slice:":14" == "/admin-assist/" %}active{% endif %}"
+             href="{% url "admin_assist:index" %}">Admin Assist</a>
+        {% endif %}
+      {% endfor %}
+      {% for g in request.user.groups.all %}
+        {% if g.name == "ACCOUNTS" %}
+          <a class="nav-link {% if request.path|slice:":10" == "/accounts/" %}active{% endif %}"
+             href="{% url "accounts:index" %}">Accounts</a>
+        {% endif %}
+      {% endfor %}
+
+      {% for g in request.user.groups.all %}
+        {% if g.name == "PROCUREMENT" %}
+          <a class="nav-link"
+             href="https://maneps.mw/auth/login"
+             target="_blank">
+             Procurement
+          </a>
+        {% endif %}
+      {% endfor %}
+
+    </div>
+
+    {% if is_admin %}
+    <div class="nav-section">
+      <div class="nav-title">Admin</div>
+      <a class="nav-link" href="/admin/">Django Admin</a>
+      <a class="nav-link" href="#">User Access</a>
+      <a class="nav-link" href="#">System Logs</a>
+    </div>
+    {% endif %}
+  </aside>
+ 
+  <main class="content">
+
+  {% if messages %}
+  <div class="container-fluid mt-3" style="position:sticky; top:12px; z-index:1055;">
+    {% for message in messages %}
+      <div class="alert 
+          {% if message.tags == 'success' %}alert-success
+          {% elif message.tags == 'error' %}alert-danger
+          {% elif message.tags == 'warning' %}alert-warning
+          {% else %}alert-info
+          {% endif %}
+          alert-dismissible fade show shadow-sm" role="alert" style="font-size:1rem; font-weight:600; border-width:2px;">
+
+
+          <strong>
+          {% if message.tags == 'success' %}Success
+          {% elif message.tags == 'error' %}Error
+          {% elif message.tags == 'warning' %}Warning
+          {% else %}Notice
+          {% endif %}
+          :</strong>
+
+          {{ message }}
+
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+
+  </main>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">© 2026 Malawi Energy Regulatory Authority (MERA)</div>
+</footer>
+
+</body>
+</html>

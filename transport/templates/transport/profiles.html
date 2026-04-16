@@ -1,0 +1,149 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Employee Transport Profiles{% endblock %}
+
+{% block content %}
+<style>
+.profile-wrap{
+  max-width:1400px;
+  margin:auto;
+}
+
+.profile-card{
+  border:1px solid #e6eaee;
+  border-radius:14px;
+  background:white;
+  padding:24px;
+}
+
+.profile-table{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+}
+
+.profile-table th{
+  background:#f8fafc;
+  padding:12px;
+  font-weight:600;
+  border-bottom:1px solid #e5e7eb;
+  text-align:left;
+}
+
+.profile-table td{
+  padding:12px;
+  border-bottom:1px solid #eef2f6;
+}
+
+.profile-table tr:hover{
+  background:#f9fbff;
+}
+
+.tag{
+  padding:4px 10px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:600;
+}
+
+.tag.base{ background:#eef2ff; color:#3730a3; }
+.tag.vehicle{ background:#ecfdf3; color:#065f46; }
+.tag.none{ background:#f3f4f6; color:#6b7280; }
+
+@media (max-width: 768px){
+  .profile-table{
+    min-width:950px;
+  }
+}
+</style>
+
+<div class="container-fluid py-4">
+  <div class="profile-wrap">
+    <div class="page-head">
+      <div>
+        <h1 class="h1">Employee Transport Profiles</h1>
+        <p class="muted">Manage employee transport base, grade, assigned vehicle, and profile status.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'transport:home' %}">Back to Fleet Management</a>
+      </div>
+    </div>
+
+    <div class="profile-card">
+      <div class="card-title">Profiles</div>
+
+      {% if profiles %}
+      <div style="overflow-x:auto; margin-top:15px;">
+        <table class="profile-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Base</th>
+              <th>Grade</th>
+              <th>Assigned Vehicle</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in profiles %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+
+              <td>
+                <strong>{{ p.user.get_full_name|default:p.user.username }}</strong><br>
+                <span style="font-size:12px;color:#6b7280;">{{ p.user.username }}</span>
+              </td>
+
+              <td>
+                {% if p.base_destination %}
+                  <span class="tag base">{{ p.base_destination.name }}</span>
+                {% else %}
+                  <span class="tag none">Not set</span>
+                {% endif %}
+              </td>
+
+              <td>
+                {% if p.grade %}
+                  {{ p.grade.name }}
+                {% else %}
+                  -
+                {% endif %}
+              </td>
+
+              <td>
+                {% if p.assigned_vehicle %}
+                  <span class="tag vehicle">
+                    {{ p.assigned_vehicle.registration_number }}
+                  </span>
+                {% else %}
+                  <span class="tag none">No vehicle</span>
+                {% endif %}
+              </td>
+
+              <td>
+                {% if p.is_active %}
+                  <span class="tag vehicle">Active</span>
+                {% else %}
+                  <span class="tag none">Inactive</span>
+                {% endif %}
+              </td>
+
+              <td>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'transport:profile_edit' p.id %}">
+                  Edit
+                </a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <div class="empty">No employee profiles configured yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

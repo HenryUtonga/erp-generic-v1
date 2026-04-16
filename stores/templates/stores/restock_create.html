@@ -1,0 +1,298 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Restock Request | MERA MIS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+  <h2 style="font-weight:700;">Create Restock Request</h2>
+  <p style="color:#6b7280;">Select items to restock, enter quantities, and attach quotation.</p>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+
+    <!-- LOW STOCK -->
+    <div style="margin-top:20px;">
+      <h4>Low Stock Items</h4>
+      <table style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th>Select</th>
+            <th>Item</th>
+            <th>Available</th>
+            <th>Reorder Level</th>
+            <th>Quantity to Add</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in low_stock_items %}
+          <tr>
+            <td>
+              <input type="checkbox" name="item_ids" value="{{ item.id }}" checked>
+            </td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.quantity_available }}</td>
+            <td>{{ item.reorder_level }}</td>
+            <td>
+              <input type="number" name="qty_{{ item.id }}" min="0" style="width:100px;">
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- ALL ITEMS -->
+    <div style="margin-top:30px;">
+      <h4>Other Items</h4>
+      <table style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr>
+            <th>Select</th>
+            <th>Item</th>
+            <th>Available</th>
+            <th>Quantity to Add</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          {% if item not in low_stock_items %}
+          <tr>
+            <td>
+              <input type="checkbox" name="item_ids" value="{{ item.id }}">
+            </td>
+            <td>{{ item.name }}</td>
+            <td>{{ item.quantity_available }}</td>
+            <td>
+              <input type="number" name="qty_{{ item.id }}" min="0" style="width:100px;">
+            </td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- FINANCIAL -->
+    <div style="margin-top:30px;">
+
+      <div style="margin-bottom:15px;">
+        <label><strong>Supplier</strong></label><br>
+        <select name="supplier" style="width:300px; padding:8px; border:1px solid #d1d5db; border-radius:8px;" required>
+          <option value="">Select Supplier</option>
+          {% for s in suppliers %}
+            <option value="{{ s.id }}">{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label><strong>Requested Amount</strong></label><br>
+        <input type="number" name="requested_amount" step="0.01" style="width:200px;">
+      </div>
+
+    </div>
+
+    <div style="margin-top:20px;">
+      <label><strong>Quotation Links</strong></label><br>
+
+      <div id="dspace-link-builder">
+        <div class="dspace-link-row" style="border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-bottom:10px; background:#fafafa;">
+          <input type="text"
+                 class="form-control dspace-search-input"
+                 placeholder="Search MERA Registry quotations in DSpace">
+
+          <div class="dspace-results mt-2"></div>
+        </div>
+      </div>
+ 
+      <div style="margin-top:10px;">
+        <button type="button" id="add-more-dspace-links" class="btn btn-outline-secondary">
+          Add More Links
+        </button>
+      </div>
+
+      <div id="quotation-doc-hidden-inputs"></div>
+      <div id="selected-dspace-documents" style="margin-top:12px;"></div>
+
+      <div class="form-help" style="margin-top:8px;">
+        Search DSpace and attach one or more quotation links. Files are not uploaded into this system.
+      </div>
+    </div>
+
+    <div style="margin-top:30px;">
+      <button type="submit" class="btn btn-solid">
+        Submit to Director of Finance
+      </button>
+    </div>
+
+  </form>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const container = document.getElementById("dspace-link-builder");
+    const addBtn = document.getElementById("add-more-dspace-links");
+    const hiddenInputsBox = document.getElementById("quotation-doc-hidden-inputs");
+    const selectedBox = document.getElementById("selected-dspace-documents");
+
+    if (!container || !addBtn || !hiddenInputsBox || !selectedBox) return;
+
+    let selectedDocuments = [];
+
+    function syncHiddenInputs() {
+        hiddenInputsBox.innerHTML = "";
+
+        selectedDocuments.forEach((doc) => {
+            const url = document.createElement("input");
+            url.type = "hidden";
+            url.name = "quotation_document_urls";
+            url.value = doc.url || "";
+            hiddenInputsBox.appendChild(url);
+
+            const title = document.createElement("input");
+            title.type = "hidden";
+            title.name = "quotation_document_titles";
+            title.value = doc.title || "";
+            hiddenInputsBox.appendChild(title);
+
+            const handle = document.createElement("input");
+            handle.type = "hidden";
+            handle.name = "quotation_document_handles";
+            handle.value = doc.handle || "";
+            hiddenInputsBox.appendChild(handle);
+        });
+    }
+
+    function renderSelected() {
+        if (selectedDocuments.length === 0) {
+            selectedBox.innerHTML = '<div class="form-help">No quotation links attached yet.</div>';
+            return;
+        }
+
+        selectedBox.innerHTML = selectedDocuments.map((doc, i) => `
+            <div style="border:1px solid #dbe4ee; border-radius:10px; padding:12px 14px; margin-bottom:8px; background:#f8fafc;">
+                <div style="font-weight:600; color:#1f2937;">${doc.title || "Quotation document"}</div>
+                ${doc.handle ? `<div style="font-size:12px; color:#6b7280; margin-top:4px;">${doc.handle}</div>` : ""}
+                <div style="font-size:12px; color:#2563eb; margin-top:4px; word-break:break-all;">${doc.url || ""}</div>
+                <div style="margin-top:8px;">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-doc" data-index="${i}">
+                        Remove
+                    </button>
+                </div>
+            </div>
+        `).join("");
+
+        selectedBox.querySelectorAll(".remove-doc").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const i = parseInt(this.dataset.index, 10);
+                selectedDocuments.splice(i, 1);
+                renderSelected();
+                syncHiddenInputs();
+            });
+        });
+    }
+
+    function addDocument(doc) {
+        if (!doc.url) return;
+
+        const exists = selectedDocuments.some(d => d.url === doc.url);
+        if (exists) return;
+
+        selectedDocuments.push(doc);
+        renderSelected();
+        syncHiddenInputs();
+    }
+
+    function attachSearchBehavior(row) {
+        const input = row.querySelector(".dspace-search-input");
+        const resultsBox = row.querySelector(".dspace-results");
+
+        if (!input || !resultsBox) return;
+
+        let timer = null;
+
+        input.addEventListener("input", function () {
+            const query = input.value || "";
+
+            clearTimeout(timer);
+
+            timer = setTimeout(async () => {
+                if (query.trim().length < 2) {
+                    resultsBox.innerHTML = "";
+                    return;
+                }
+
+                resultsBox.innerHTML = '<div class="form-help">Searching DSpace…</div>';
+
+                try {
+                    const response = await fetch(`{% url 'memo:dspace_search' %}?q=${encodeURIComponent(query)}`, {
+                        headers: { "X-Requested-With": "XMLHttpRequest" }
+                    });
+                    const data = await response.json();
+
+                    if (!data.results || data.results.length === 0) {
+                        resultsBox.innerHTML = '<div class="form-help">No matching DSpace documents found.</div>';
+                        return;
+                    }
+
+                    resultsBox.innerHTML = data.results.map(item => `
+                        <div style="border:1px solid #e6eaee; border-radius:8px; padding:10px 12px; margin-bottom:8px; background:#fff;">
+                            <div style="font-weight:600; color:#111827;">${item.title || "Untitled"}</div>
+                            <div style="font-size:12px; color:#6b7280; margin-top:4px;">${item.handle || ""}</div>
+                            <div style="margin-top:8px;">
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary pick-doc"
+                                        data-title="${String(item.title || "").replace(/"/g, '&quot;')}"
+                                        data-url="${String(item.url || "").replace(/"/g, '&quot;')}"
+                                        data-handle="${String(item.handle || "").replace(/"/g, '&quot;')}">
+                                    Attach Link
+                                </button>
+                            </div>
+                        </div>
+                    `).join("");
+
+                    resultsBox.querySelectorAll(".pick-doc").forEach(btn => {
+                        btn.addEventListener("click", function () {
+                            addDocument({
+                                title: this.dataset.title,
+                                url: this.dataset.url,
+                                handle: this.dataset.handle
+                            });
+                            resultsBox.innerHTML = '<div class="form-help" style="color:#065f46;">Document link added.</div>';
+                        });
+                    });
+
+                } catch (e) {
+                    resultsBox.innerHTML = '<div class="form-help" style="color:#b91c1c;">Failed to search DSpace.</div>';
+                }
+            }, 350);
+        });
+    }
+
+    function createNewRow() {
+        const row = document.createElement("div");
+        row.className = "dspace-link-row";
+        row.style = "border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-bottom:10px; background:#fafafa;";
+        row.innerHTML = `
+            <input type="text" class="form-control dspace-search-input" placeholder="Search MERA Registry quotations in DSpace">
+            <div class="dspace-results mt-2"></div>
+        `;
+        container.appendChild(row);
+        attachSearchBehavior(row);
+    }
+
+    const firstRow = container.querySelector(".dspace-link-row");
+    if (firstRow) {
+        attachSearchBehavior(firstRow);
+    }
+
+    addBtn.addEventListener("click", createNewRow);
+
+    renderSelected();
+    syncHiddenInputs();
+});
+</script>
+
+{% endblock %}

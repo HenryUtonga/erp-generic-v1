@@ -1,0 +1,179 @@
+{% extends "core/base.html" %}
+{% block title %}Supplier-Routes{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1200px;">
+
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;">
+    <div>
+      <h1 style="margin:0;">Supplier-Routes</h1>
+      <div style="opacity:.75; margin-top:6px;">
+        Each route is treated as a supplier-route (e.g., Henry–Mzuzu). Use <b>Deactivate</b> instead of delete for audit safety.
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a class="btn btn-light" href="/er-pricing/system-admin/">← Back</a>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div style="margin-bottom:12px;">
+      {% for m in messages %}
+        <div class="card" style="padding:10px; margin-bottom:8px;">
+          <b>{{ m.tags|default:"info" }}</b>: {{ m }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div style="display:grid; grid-template-columns: 460px 1fr; gap:12px; align-items:start;">
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 10px 0;">
+        {% if edit_obj %}Edit{% else %}Add{% endif %} Supplier-Route
+      </h3>
+
+      <form method="post">
+        {% csrf_token %}
+        {% if edit_obj %}
+          <input type="hidden" name="id" value="{{ edit_obj.id }}">
+        {% endif %}
+
+        <div style="display:grid; gap:10px;">
+          <div>
+            <div style="font-weight:600; margin-bottom:4px;">Route name (supplier-route label)</div>
+            {{ form.route_name }}
+            {% if form.route_name.errors %}<div style="color:#b00020;">{{ form.route_name.errors }}</div>{% endif %}
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div>
+              <div style="font-weight:600; margin-bottom:4px;">Fuel</div>
+              {{ form.fuel }}
+              {% if form.fuel.errors %}<div style="color:#b00020;">{{ form.fuel.errors }}</div>{% endif %}
+            </div>
+            <div>
+              <div style="font-weight:600; margin-bottom:4px;">Active</div>
+              <label style="display:flex; gap:8px; align-items:center; margin-top:6px;">
+                {{ form.active }} <span>Enabled</span>
+              </label>
+              {% if form.active.errors %}<div style="color:#b00020;">{{ form.active.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div>
+              <div style="font-weight:600; margin-bottom:4px;">Port</div>
+              {{ form.port }}
+              {% if form.port.errors %}<div style="color:#b00020;">{{ form.port.errors }}</div>{% endif %}
+            </div>
+            <div>
+              <div style="font-weight:600; margin-bottom:4px;">Subport (optional)</div>
+              {{ form.subport }}
+              {% if form.subport.errors %}<div style="color:#b00020;">{{ form.subport.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div>
+            <div style="font-weight:600; margin-bottom:4px;">Transport mode</div>
+            {{ form.transport_mode }}
+            {% if form.transport_mode.errors %}<div style="color:#b00020;">{{ form.transport_mode.errors }}</div>{% endif %}
+          </div>
+
+          <div>
+            <div style="font-weight:600; margin-bottom:4px;">Supplier (legacy field; keep for compatibility)</div>
+            {{ form.supplier }}
+            {% if form.supplier.errors %}<div style="color:#b00020;">{{ form.supplier.errors }}</div>{% endif %}
+            <div style="opacity:.65; margin-top:4px;">
+              Note: MERA business rule treats <b>Route</b> as the supplier-route. This field remains for existing DB compatibility.
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <button class="btn btn-primary" type="submit">Save</button>
+            <a class="btn btn-light" href="/er-pricing/system-admin/routes/">Clear</a>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 10px 0;">Existing Supplier-Routes</h3>
+
+      <div style="display:flex; gap:8px; align-items:center; margin:8px 0 12px 0;">
+        {% if show != "all" %}<a class="btn btn-sm btn-primary" href="/er-pricing/system-admin/routes/?show=active">Active</a>{% else %}<a class="btn btn-sm btn-light" href="/er-pricing/system-admin/routes/?show=active">Active</a>{% endif %}
+        {% if show == "all" %}<a class="btn btn-sm btn-primary" href="/er-pricing/system-admin/routes/?show=all">All</a>{% else %}<a class="btn btn-sm btn-light" href="/er-pricing/system-admin/routes/?show=all">All</a>{% endif %}
+        <div style="opacity:.7; margin-left:8px;">
+          Tip: use <b>Deactivate</b> instead of delete for audit safety.
+        </div>
+      </div>
+
+
+      <table class="table" style="width:100%;">
+        <thead>
+          <tr>
+            <th>Supplier</th><th>Name</th>
+            <th>Fuel</th>
+            <th>Port</th>
+            <th>Active</th>
+            <th style="text-align:right;"></th>
+          </tr>
+        </thead>
+        
+        <tbody>
+          {% for fuel_code, routes in grouped_items.items %}
+            <tr>
+              <td colspan="6" style="padding-top:22px; border-top:2px solid #e3e3e3;">
+                <div style="
+                    font-weight:800;
+                    font-size:18px;
+                    letter-spacing:.6px;
+                    padding:8px 12px;
+                    border-radius:6px;
+                    color:white;
+                    background:
+                      {% if fuel_code == 'PETROL' %}#1e88e5
+                      {% elif fuel_code == 'GASOIL' %}#2e7d32
+                      {% elif fuel_code == 'KEROSENE' %}#ef6c00
+                      {% else %}#555
+                      {% endif %};
+                  ">
+                  {{ fuel_code }}
+                </div>
+              </td>
+            </tr>
+
+            {% for r in routes %}
+              <tr>
+                <td>{{ r.supplier }}</td><td><b>{{ r.route_name }}</b></td>
+                <td>{{ r.fuel.code }}</td>
+                <td>{{ r.port }}</td>
+                <td>{% if r.active %}Yes{% else %}No{% endif %}</td>
+                <td style="text-align:right; white-space:nowrap;">
+                  <a class="btn btn-sm btn-light" href="/er-pricing/system-admin/routes/{{ r.id }}/terms/">Terms</a>
+
+                  <a class="btn btn-sm btn-light" href="/er-pricing/system-admin/routes/?show={{ show }}&edit={{ r.id }}">Edit</a>
+
+                  <form method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="deactivate">
+                    <input type="hidden" name="id" value="{{ r.id }}">
+                    <button class="btn btn-sm btn-outline-danger" type="submit"
+                      onclick="return confirm('Deactivate this supplier-route? It will stop appearing in new runs, but history remains.');">
+                      Deactivate
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" style="opacity:.7;">No routes for {{ fuel_code }}.</td></tr>
+            {% endfor %}
+
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

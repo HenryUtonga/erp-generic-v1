@@ -1,0 +1,137 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>MERA Workflow Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link rel="stylesheet" href="{% static 'core/css/login.css' %}?v=1770020192">
+</head>
+
+<body>
+
+    <!-- Top green bar -->
+    <div class="topbar">
+        <div class="brand">
+
+            <div class="brand-left">
+                <div class="logo-wrap">
+                    <img class="brand-logo" src="{% static 'core/img/LOGO.png' %}" alt="MERA">
+                </div>
+
+                <div class="brand-title">
+                    <div class="brand-main">
+                        Malawi Energy Regulatory Authority
+                    </div>
+                    <div class="brand-sub">
+                        Management Information System
+                    </div>
+                </div>
+            </div>
+
+            <div class="brand-right">
+                <div class="header-art">
+
+                    <div class="art-item">
+                        <div class="art-frame">
+                            <img src="{% static 'core/img/memo.png' %}" alt="Memo workflow">
+                        </div>
+                        <div class="art-label">Memo</div>
+                    </div>
+
+                    <div class="art-item">
+                        <div class="art-frame">
+                            <img src="{% static 'core/img/travel.png' %}" alt="Travel workflow">
+                        </div>
+                        <div class="art-label">Travel</div>
+                    </div>
+
+                    <div class="art-item">
+                        <div class="art-frame">
+                            <img src="{% static 'core/img/loan.png' %}" alt="Loan workflow">
+                        </div>
+                        <div class="art-label">Loan</div>
+                    </div>
+
+                    <div class="art-item">
+                        <div class="art-frame">
+                            <img src="{% static 'core/img/procurement.png' %}" alt="Procurement workflow">
+                        </div>
+                        <div class="art-label">Procurement</div>
+                    </div>
+
+                    <div class="art-item">
+                        <div class="art-frame">
+                            <img src="{% static 'core/img/travel.png' %}" alt="Systems workflow">
+                        </div>
+                        <div class="art-label">Systems</div>
+                    </div>
+
+                    <div class="art-item">
+                        <div class="art-frame">
+                            <img src="{% static 'core/img/procurement.png' %}" alt="Stores workflow">
+                        </div>
+                        <div class="art-label">Stores</div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="tagline-banner">
+        Enhancing energy regulation for sustainable development through ICT
+    </div>
+
+    <!-- Main content -->
+    <div class="container">
+        <div class="card">
+            <h1>MERA MIS System Login</h1>
+
+            {% if form.errors %}
+                <div class="form-errors">
+                    {{ form.errors }}
+                </div>
+            {% endif %}
+
+            <form method="post">
+                {% csrf_token %}
+
+                <label for="id_username">Username</label>
+                {{ form.username }}
+                <div class="input-hint">
+                    Use your computer username: e.g. tawina banda = tbanda
+                </div>
+
+                <label for="id_password">Password</label>
+                {{ form.password }}
+                <div class="input-hint">
+                    Use the password that you use on your computer
+                </div>
+
+                <button type="submit">Sign In</button>
+            </form>
+
+            <div class="hint">
+                If you are facing challenges, contact ICT on<br>
+                <strong>ict@mera.mw</strong>
+            </div>
+        </div>
+    </div>
+    <div class="login-illustration">
+        <img src="{% static 'core/img/login-illustration.jpg' %}" alt="Illustration">
+        <img src="{% static 'core/img/login-illustration.jpg' %}" alt="Illustration">
+    </div>
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <span>© 2026 Malawi Energy Regulatory Authority (MERA)</span>
+            <span class="sep">|</span>
+            <span>Management Information System</span>
+        </div>
+    </footer>
+
+</body>
+</html>

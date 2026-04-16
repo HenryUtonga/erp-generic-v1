@@ -1,0 +1,56 @@
+{% extends "core/base.html" %}
+{% load er_extras %}
+{% block title %}Global Variables{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1200px;">
+<h1>Global Variables</h1>
+
+<form method="post">
+{% csrf_token %}
+
+<h3>Exchange Rate</h3>
+<input type="text" name="exchange_rate" value="{{ gs.exchange_rate }}" style="width:200px;">
+
+<h3>Levies</h3>
+<table class="table">
+<tr>
+<th>Item</th>
+{% for fuel, fs in frows %}
+<th>{{ fuel.code }}</th>
+{% endfor %}
+</tr>
+
+{% for field,label in levy_fields %}
+<tr>
+<td>{{ label }}</td>
+{% for fuel, fs in frows %}
+<td>
+<input type="text" name="{{ fuel.code }}__{{ field }}" value="{{ fs|getattr:field }}">
+</td>
+{% endfor %}
+</tr>
+{% endfor %}
+</table>
+
+<h3>Fuel Specific</h3>
+<table class="table">
+<tr>
+<th>Fuel</th>
+<th>Density</th>
+<th>Platts FOB</th>
+</tr>
+
+{% for fuel, fs in frows %}
+<tr>
+<td>{{ fuel.code }}</td>
+<td><input type="text" name="{{ fuel.code }}__density" value="{{ fs.density }}"></td>
+<td><input type="text" name="{{ fuel.code }}__platts_fob_usd_mt" value="{{ fs.platts_fob_usd_mt }}"></td>
+</tr>
+{% endfor %}
+</table>
+
+<button type="submit" class="btn btn-primary">Save</button>
+</form>
+</div>
+{% endblock %}

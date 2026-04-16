@@ -1,0 +1,704 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Attendance Register Detail | MERA MIS{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+<div class="form-shell">
+
+<div class="page-head">
+  <div>
+    <h1 class="h1">{{ register.title }}</h1>
+    <p class="muted">Attendance register detail and participant management.</p>
+  </div>
+</div>
+
+<div class="form-card">
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Register Actions</div>
+    <div class="form-section-badge">{{ register.get_status_display }}</div>
+  </div>
+
+  <div class="form-actions" style="justify-content:flex-start;">
+    {% if register.status|upper == "DRAFT" %}
+      <form method="post" action="">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="open_register">
+        <button type="submit" class="btn btn-success">
+          Open Register
+        </button>
+      </form>
+    {% endif %}
+
+    {% if register.status|upper == "OPEN" %}
+      <form method="post" action="">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="complete_register">
+        <button type="submit" class="btn btn-primary">
+          Complete Register
+        </button>
+      </form>
+    {% endif %}
+
+    <a href="{% url 'admin_assist:attendance_register_list' %}" class="btn btn-outline-secondary">
+      Back to Attendance Registers
+    </a>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Register Overview</div>
+    <div class="form-section-badge">Summary</div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:repeat(4, minmax(170px, 1fr)); gap:16px;">
+    <div class="card">
+      <div class="muted" style="font-weight:600; margin-bottom:8px;">Status</div>
+      <div style="font-size:18px; font-weight:700;">{{ register.get_status_display }}</div>
+    </div>
+
+    <div class="card">
+      <div class="muted" style="font-weight:600; margin-bottom:8px;">Meeting Date</div>
+      <div style="font-size:18px; font-weight:700;">{{ register.meeting_date|date:"M d, Y" }}</div>
+    </div>
+
+    <div class="card">
+      <div class="muted" style="font-weight:600; margin-bottom:8px;">Participants</div>
+      <div style="font-size:18px; font-weight:700;">{{ lines|length }}</div>
+    </div>
+
+    <div class="card">
+      <div class="muted" style="font-weight:600; margin-bottom:8px;">Linked Travel</div>
+      <div style="font-size:18px; font-weight:700;">
+        {% if register.travel_request %}
+          {{ register.travel_request.reference }}
+        {% else %}
+          Standalone
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Register Summary</div>
+    <div class="form-section-badge">Section 1</div>
+  </div>
+
+  <div class="form-grid">
+    <div class="form-label">Meeting Title</div>
+    <div class="form-value">{{ register.title }}</div>
+
+    <div class="form-label">Meeting Date</div>
+    <div class="form-value">{{ register.meeting_date }}</div>
+
+    <div class="form-label">Venue</div>
+    <div class="form-value">{{ register.venue|default:"—" }}</div>
+
+    <div class="form-label">Created By</div>
+    <div class="form-value">
+      {% if register.created_by %}
+        {{ register.created_by.get_full_name|default:register.created_by.username }}
+      {% else %}
+        —
+      {% endif %}
+    </div>
+
+    <div class="form-label">Created At</div>
+    <div class="form-value">{{ register.created_at }}</div>
+
+    <div class="form-label">Opened At</div>
+    <div class="form-value">{{ register.opened_at|default:"—" }}</div>
+
+    <div class="form-label">Completed At</div>
+    <div class="form-value">{{ register.completed_at|default:"—" }}</div>
+
+    <div class="form-label">Linked Travel Request</div>
+    <div class="form-value">
+      {% if register.travel_request %}
+        {{ register.travel_request.reference }}
+      {% else %}
+        Standalone register
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if register.status|upper == "OPEN" %}
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Add MERA Staff</div>
+    <div class="form-section-badge">Section 2</div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_internal_attendee">
+
+    <div class="form-grid">
+      <div class="form-label">Select Employee</div>
+      <div class="form-value">
+        <select name="internal_user" class="form-select" required>
+          <option value="">Select MERA employee</option>
+          {% for user in active_users %}
+            <option value="{{ user.id }}">
+              {{ user.get_full_name|default:user.username }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-label">Attendance Date</div>
+      <div class="form-value">
+        <input
+          type="date"
+          name="attendance_date"
+          class="form-control"
+          value="{{ register.meeting_date|date:'Y-m-d' }}"
+        >
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-success">
+        Add MERA Staff
+      </button>
+    </div>
+  </form>
+</div>
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Add External Attendee</div>
+    <div class="form-section-badge">Section 3</div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="add_external_attendee">
+
+    <div class="form-grid">
+
+      <div class="form-label">Full Name</div>
+      <div class="form-value" style="position:relative;">
+        <input
+          type="text"
+          name="external_full_name"
+          id="external-full-name"
+          class="form-control"
+          autocomplete="off"
+          required
+        >
+        <div
+          id="external-attendee-suggestions"
+          style="display:none; position:absolute; top:100%; left:0; right:0; background:#fff; border:1px solid #d0d5dd; border-radius:10px; box-shadow:0 10px 24px rgba(0,0,0,0.08); z-index:50; margin-top:4px; max-height:220px; overflow:auto;"
+        ></div>
+      </div>
+
+      <div class="form-label">Organisation</div>
+      <div class="form-value">
+        <input type="text" name="external_organisation" id="external-organisation" class="form-control">
+      </div>
+
+      <div class="form-label">Position</div>
+      <div class="form-value">
+        <input type="text" name="external_position" id="external-position" class="form-control">
+      </div>
+
+      <div class="form-label">Email</div>
+      <div class="form-value">
+        <input type="email" name="external_email" id="external-email" class="form-control">
+      </div>
+
+      <div class="form-label">Attendance Date</div>
+      <div class="form-value">
+        <input
+          type="date"
+          name="external_attendance_date"
+          class="form-control"
+          value="{{ register.meeting_date|date:'Y-m-d' }}"
+        >
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-success">
+        Add External Attendee
+      </button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="form-section">
+  <div class="form-section-header">
+    <div class="form-section-title">Attendance Lines</div>
+    <div class="form-section-badge">{{ lines|length }} line{{ lines|length|pluralize }}</div>
+  </div>
+
+  {% if lines %}
+    <div class="travel-table-wrap">
+      <table class="travel-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Organisation</th>
+            <th>Position</th>
+            <th>Email</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Amount Paid</th>
+            <th>Attended</th>
+            <th>Password Confirmed</th>
+            <th>Marked At</th>
+            <th>Signature</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for line in lines %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ line.full_name }}</td>
+              <td>{{ line.organisation|default:"—" }}</td>
+              <td>{{ line.position|default:"—" }}</td>
+              <td>{{ line.email|default:"—" }}</td>
+              <td>
+                {% if line.is_external %}
+                  External
+                {% else %}
+                  MERA Staff
+                {% endif %}
+              </td>
+
+              <td>{{ line.attendance_date|default:"—" }}</td>
+              <td>
+                {% if line.is_external %}
+                  {% if register.status|upper == "OPEN" %}
+                    <form method="post" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="update_amount_paid">
+                      <input type="hidden" name="line_id" value="{{ line.id }}">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        name="amount_paid"
+                        class="form-control"
+                        value="{{ line.amount_paid }}"
+                        style="max-width:140px;"
+                      >
+                      <button type="submit" class="btn btn-outline-secondary btn-sm">
+                        Save
+                      </button>
+                    </form>
+                  {% else %}
+                    {{ line.amount_paid }}
+                  {% endif %}
+                {% else %}
+                  0.00
+                {% endif %}
+              </td>
+              <td>
+                {% if line.attended %}
+                  Yes
+                {% else %}
+                  No
+                {% endif %}
+              </td>
+              <td>
+                {% if line.password_confirmed %}
+                  Yes
+                {% else %}
+                  No
+                {% endif %}
+              </td>
+              <td>{{ line.marked_at|default:"—" }}</td>
+              <td> 
+                {% if line.is_external and line.external_signature %}
+                  <img 
+                    src="{{ line.external_signature.url }}" 
+                    alt="Signature"
+                    style="
+                      height:60px;
+                      width:auto;
+                      max-width:160px;
+                      object-fit:contain;
+                      border:1px solid #ccc;
+                      border-radius:6px;
+                      background:#fff;
+                      padding:4px;
+                    "
+                  >
+                {% else %}
+                  <span class="muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if not line.is_external %}
+                  {% if line.password_confirmed %}
+                    <span class="muted">Confirmed</span>
+                  {% else %}
+                    <form method="post" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="confirm_internal_attendance">
+                      <input type="hidden" name="line_id" value="{{ line.id }}">
+                      <input
+                        type="password"
+                        name="domain_password"
+                        class="form-control"
+                        placeholder="Domain password"
+                        style="max-width:180px;"
+                        required
+                      >
+                      <button type="submit" class="btn btn-success btn-sm">
+                        Confirm
+                      </button>
+                    </form>
+                  {% endif %}
+
+                {% else %}
+
+              <form method="post" enctype="multipart/form-data" style="display:flex; gap:6px; align-items:center; margin:0;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="upload_external_id">
+                <input type="hidden" name="line_id" value="{{ line.id }}">
+
+                <button type="button" class="btn btn-outline-secondary btn-sm capture-id-btn">
+                  {% if line.external_id_image %}Retake ID{% else %}Capture ID{% endif %}
+                </button>
+                <input
+                  type="file"
+                  name="external_id_image"
+                  accept="image/*"
+                  capture="environment"
+                  style="display:none;"
+                  onchange="this.form.submit()"
+                >
+
+                {% if line.external_id_image %}
+                  <a href="{{ line.external_id_image.url }}" target="_blank" class="btn btn-outline-success btn-sm">
+                    View ID
+                  </a>
+                {% endif %}
+                </form>
+
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+
+                  <button type="button" class="btn btn-outline-primary btn-sm open-signature-pad-btn" data-line-id="{{ line.id }}">
+                    Sign
+                  </button>
+                <div id="signature-modal-{{ line.id }}" class="signature-modal" style="display:none; position:fixed; inset:0; background:rgba(15, 23, 42, 0.65); z-index:9999; padding:24px; overflow:auto;">
+                  <div style="max-width:900px; margin:40px auto; background:#fff; border-radius:16px; padding:20px; box-shadow:0 20px 60px rgba(0,0,0,0.25);">
+                   <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+                      <div>
+                        <div style="font-size:20px; font-weight:700;">External Attendee Signature</div>
+                        <div class="muted">Sign comfortably in the large area below.</div>
+                      </div>
+                      <button type="button" class="btn btn-outline-secondary btn-sm close-signature-pad-btn" data-line-id="{{ line.id }}">
+                        Close
+                      </button>
+                    </div>
+
+                    <canvas
+                      id="signature-canvas-{{ line.id }}"
+                      width="1000"
+                      height="420"
+                      style="width:100%; max-width:100%; border:1px solid #bbb; border-radius:10px; background:#fff; touch-action:none;"
+                     ></canvas>
+
+                   <form method="post" style="margin-top:14px; display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="save_external_signature">
+                      <input type="hidden" name="line_id" value="{{ line.id }}">
+                      <input type="hidden" name="signature_data" id="signature-data-{{ line.id }}">
+
+                      <button type="button" class="btn btn-outline-secondary clear-signature-btn" data-line-id="{{ line.id }}">
+                        Clear
+                      </button>
+                      <button type="submit" class="btn btn-success save-signature-btn" data-line-id="{{ line.id }}">
+                        Save Signature
+                      </button>
+                   </form>
+                  </div>
+                </div>
+
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty">
+      No attendance lines have been added yet.
+    </div>
+  {% endif %}
+</div>
+
+</div>
+</div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const signaturePads = {};
+
+  function setupCanvas(lineId) {
+    const canvas = document.getElementById(`signature-canvas-${lineId}`);
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#111";
+
+let drawing = false;
+let lastPos = null;
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height),
+  };
+}
+
+function start(e) {
+  drawing = true;
+  lastPos = getPos(e);
+  ctx.beginPath();
+  ctx.moveTo(lastPos.x, lastPos.y);
+  e.preventDefault();
+}
+
+function move(e) {
+  if (!drawing) return;
+
+  const currentPos = getPos(e);
+
+  // Smooth curve using midpoint
+  const midX = (lastPos.x + currentPos.x) / 2;
+  const midY = (lastPos.y + currentPos.y) / 2;
+
+  ctx.quadraticCurveTo(lastPos.x, lastPos.y, midX, midY);
+  ctx.stroke();
+
+  lastPos = currentPos;
+  e.preventDefault();
+}
+
+function end(e) {
+  drawing = false;
+  lastPos = null;
+  e.preventDefault();
+}
+    canvas.addEventListener("mousedown", start);
+    canvas.addEventListener("mousemove", move);
+    canvas.addEventListener("mouseup", end);
+    canvas.addEventListener("mouseleave", end);
+
+    canvas.addEventListener("touchstart", start, { passive: false });
+    canvas.addEventListener("touchmove", move, { passive: false });
+    canvas.addEventListener("touchend", end, { passive: false });
+
+    signaturePads[lineId] = {
+      canvas: canvas,
+      ctx: ctx,
+      clear: function () {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      },
+      dataUrl: function () {
+        return canvas.toDataURL("image/png");
+      }
+    };
+  }
+
+  document.querySelectorAll(".open-signature-pad-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const lineId = btn.dataset.lineId;
+      const modal = document.getElementById(`signature-modal-${lineId}`);
+      if (!modal) return;
+
+      modal.style.display = "block";
+
+      if (!signaturePads[lineId]) {
+        setupCanvas(lineId);
+      }
+
+      document.body.style.overflow = "hidden";
+    });
+  });
+
+  document.querySelectorAll(".close-signature-pad-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const lineId = btn.dataset.lineId;
+      const modal = document.getElementById(`signature-modal-${lineId}`);
+      if (!modal) return;
+
+      modal.style.display = "none";
+      document.body.style.overflow = "";
+    });
+  });
+
+  document.querySelectorAll(".clear-signature-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const lineId = btn.dataset.lineId;
+      if (signaturePads[lineId]) {
+        signaturePads[lineId].clear();
+      }
+    });
+  });
+
+  document.querySelectorAll(".save-signature-btn").forEach(function (btn) {
+    btn.addEventListener("click", function (e) {
+      const lineId = btn.dataset.lineId;
+      const target = document.getElementById(`signature-data-${lineId}`);
+      if (!signaturePads[lineId] || !target) {
+        e.preventDefault();
+        return;
+      }
+
+      const dataUrl = signaturePads[lineId].dataUrl();
+      if (!dataUrl || dataUrl.length < 100) {
+        e.preventDefault();
+        return;
+      }
+
+      target.value = dataUrl;
+    });
+  });
+
+  document.querySelectorAll(".signature-modal").forEach(function (modal) {
+    modal.addEventListener("click", function (e) {
+      if (e.target === modal) {
+        modal.style.display = "none";
+        document.body.style.overflow = "";
+      }
+    });
+  });
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const nameInput = document.getElementById("external-full-name");
+  const emailInput = document.getElementById("external-email");
+  const orgInput = document.getElementById("external-organisation");
+  const positionInput = document.getElementById("external-position");
+  const suggestionsBox = document.getElementById("external-attendee-suggestions");
+
+  if (!nameInput || !emailInput || !orgInput || !positionInput || !suggestionsBox) return;
+
+  let debounceTimer = null;
+
+  function hideSuggestions() {
+    suggestionsBox.style.display = "none";
+    suggestionsBox.innerHTML = "";
+  }
+
+  function renderSuggestions(results) {
+    if (!results.length) {
+      hideSuggestions();
+      return;
+    }
+
+    suggestionsBox.innerHTML = results.map(function (item) {
+      const subtitleParts = [];
+      if (item.email) subtitleParts.push(item.email);
+      if (item.organisation) subtitleParts.push(item.organisation);
+      if (item.position) subtitleParts.push(item.position);
+
+      return `
+        <button
+          type="button"
+          class="external-attendee-option"
+          data-full-name="${(item.full_name || "").replace(/"/g, '&quot;')}"
+          data-email="${(item.email || "").replace(/"/g, '&quot;')}"
+          data-organisation="${(item.organisation || "").replace(/"/g, '&quot;')}"
+          data-position="${(item.position || "").replace(/"/g, '&quot;')}"
+          style="display:block; width:100%; text-align:left; padding:10px 12px; border:none; background:#fff; border-bottom:1px solid #eef2f6; cursor:pointer;"
+        >
+          <div style="font-weight:600;">${item.full_name || ""}</div>
+          <div class="muted" style="font-size:12px;">${subtitleParts.join(" • ")}</div>
+        </button>
+      `;
+    }).join("");
+
+    suggestionsBox.style.display = "block";
+
+    suggestionsBox.querySelectorAll(".external-attendee-option").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        nameInput.value = btn.dataset.fullName || "";
+        emailInput.value = btn.dataset.email || "";
+        orgInput.value = btn.dataset.organisation || "";
+        positionInput.value = btn.dataset.position || "";
+        hideSuggestions();
+      });
+    });
+  }
+
+  async function lookupProfiles(q) {
+    const url = "{% url 'admin_assist:external_attendee_lookup' %}?q=" + encodeURIComponent(q);
+    const response = await fetch(url, {
+      headers: { "X-Requested-With": "XMLHttpRequest" }
+    });
+    if (!response.ok) {
+      hideSuggestions();
+      return;
+    }
+    const data = await response.json();
+    renderSuggestions(data.results || []);
+  }
+
+  nameInput.addEventListener("input", function () {
+    const q = nameInput.value.trim();
+
+    clearTimeout(debounceTimer);
+
+    if (q.length < 2) {
+      hideSuggestions();
+      return;
+    }
+
+    debounceTimer = setTimeout(function () {
+      lookupProfiles(q).catch(function () {
+        hideSuggestions();
+      });
+    }, 250);
+  });
+
+  document.addEventListener("click", function (e) {
+    if (!suggestionsBox.contains(e.target) && e.target !== nameInput) {
+      hideSuggestions();
+    }
+  });
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".capture-id-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const form = btn.closest("form");
+      if (!form) return;
+      const fileInput = form.querySelector('input[type="file"][name="external_id_image"]');
+      if (fileInput) {
+        fileInput.click();
+      }
+    });
+  });
+});
+</script>
+
+{% endblock %}

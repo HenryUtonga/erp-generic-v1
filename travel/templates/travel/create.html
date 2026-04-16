@@ -1,0 +1,546 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}{% if editing %}Edit Travel Request{% else %}Create Travel Request{% endif %}{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+<div class="form-shell">
+
+{% if editing %}
+<h2 class="form-page-title">Edit Travel Request</h2>
+<p class="form-page-subtitle">
+Editing existing travel request: <strong>{{ travel.reference }}</strong>
+</p>
+{% else %}
+<h2 class="form-page-title">Create Travel Request</h2>
+<p class="form-page-subtitle">
+Continue travel processing for approved memo: <strong>{{ memo.reference }}</strong>
+</p>
+{% endif %}
+
+<div class="form-card">
+
+<form method="post" novalidate>
+
+{% csrf_token %}
+{% if memo %}<input type="hidden" name="memo_id" value="{{ memo.id }}">{% endif %}
+
+{{ traveller_formset.management_form }}
+{{ external_traveller_formset.management_form }}
+
+{% if form.non_field_errors or form.errors or traveller_formset.non_form_errors or external_traveller_formset.non_form_errors or traveller_formset.errors or external_traveller_formset.errors %}
+<div class="form-alert">
+  <div class="form-alert-title">Please correct the following:</div>
+
+  {% for error in form.non_field_errors %}
+    <div>• {{ error }}</div>
+  {% endfor %}
+
+  {% for field in form %}
+    {% for error in field.errors %}
+      <div>• {{ field.label }}: {{ error }}</div>
+    {% endfor %}
+  {% endfor %}
+
+  {% for error in traveller_formset.non_form_errors %}
+    <div>• {{ error }}</div>
+  {% endfor %}
+
+  {% for row in traveller_formset.errors %}
+    {% for key, value in row.items %}
+      {% for error in value %}
+        <div>• {{ error }}</div>
+      {% endfor %}
+    {% endfor %}
+  {% endfor %}
+
+  {% for error in external_traveller_formset.non_form_errors %}
+    <div>• {{ error }}</div>
+  {% endfor %}
+
+  {% for row in external_traveller_formset.errors %}
+    {% for key, value in row.items %}
+      {% for error in value %}
+        <div>• {{ error }}</div>
+      {% endfor %}
+    {% endfor %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="form-section">
+
+<div class="form-section-header">
+<div class="form-section-title">Travel Header</div>
+<div class="form-section-badge">Section 1</div>
+</div>
+
+<div class="form-grid">
+
+<div class="form-label">Travel Reference</div>
+<div class="form-value">
+<input type="text" class="form-control" value="{{ preview_reference|default:'Will be assigned on save' }}" readonly>
+</div>
+
+<div class="form-label">Memo Reference</div>
+<div class="form-value">
+<input type="text" class="form-control" value="{{ memo.reference|default:'No memo linked' }}" readonly>
+</div>
+
+<div class="form-label">Purpose of Travel</div>
+<div class="form-value">
+{{ form.purpose_of_travel }}
+</div>
+
+<div class="form-label">Team Leader</div>
+<div class="form-value">
+{{ form.team_leader }}
+<div class="form-help">Select MERA staff member leading the trip</div>
+</div>
+
+<div class="form-label">Signature Name</div>
+<div class="form-value">
+{{ form.signature_name }}
+</div>
+
+</div>
+</div>
+
+<div class="form-section">
+
+<div class="form-section-header">
+<div class="form-section-title">Travellers and Travel Logistics</div>
+<div class="form-section-badge">Section 2</div>
+</div>
+
+<p class="form-help" style="margin-bottom:14px;">
+Each traveller must have their own destination, travel dates, travel mode, accommodation, and rates.
+Number of nights is calculated automatically from departure and return dates.
+Tick <strong>Custom Trip</strong> where the traveller is going to a non-standard destination and the system should use manually entered distance/fuel instead of the master route distance.
+</p>
+
+<!-- ================= INTERNAL TRAVELLERS ================= -->
+<div class="form-section">
+    <div class="form-section-header">
+        <div class="form-section-title">Internal Travellers</div>
+    </div>
+
+    <table class="travel-table" id="internal-travellers-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Traveller</th>
+                <th>Destination</th>
+                <th>Custom Trip</th>
+                <th>Departure</th>
+                <th>Return</th>
+                <th>Nights</th>
+                <th>Travel Mode</th>
+                <th>Allowance Type</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for traveller_form in traveller_formset %}
+                {% if traveller_form.is_external.value != True and traveller_form.is_external.value != 'True' and traveller_form.is_external.value != 'on' %}
+                <tr class="main-traveller-row">
+                    <td class="row-number">{{ forloop.counter }}</td>
+                    <td>{{ traveller_form.internal_user }}</td>
+                    <td>{{ traveller_form.destination }}</td>
+                    <td>{{ traveller_form.use_custom_trip }}</td>
+                    <td>{{ traveller_form.departure_date }}</td>
+                    <td>{{ traveller_form.return_date }}</td>
+                    <td>{{ traveller_form.number_of_nights }}</td>
+                    <td>{{ traveller_form.travel_mode }}</td>
+                    <td>{{ traveller_form.allowance_type }}</td>
+
+                    {{ traveller_form.id }}
+                    {{ traveller_form.is_external.as_hidden }}
+                    {{ traveller_form.full_name.as_hidden }}
+                    {{ traveller_form.external_allowance_type.as_hidden }}
+                    {{ traveller_form.t_and_t_category.as_hidden }}
+                    {{ traveller_form.accommodation.as_hidden }}
+                    {{ traveller_form.commutation_rate.as_hidden }}
+                    {{ traveller_form.subsistence_rate.as_hidden }}
+                    {{ traveller_form.out_of_pocket_rate.as_hidden }}
+                    {{ traveller_form.cost_code.as_hidden }}
+                    {{ traveller_form.own_car_reg.as_hidden }}
+                    {{ traveller_form.placeholder_hotel.as_hidden }}
+                </tr>
+                <tr class="custom-trip-row" style="display:none;">
+                    <td></td>
+                    <td colspan="8">
+                        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; padding:10px 0;">
+                            <div>
+                                <label class="form-label">Custom Destination</label>
+                                {{ traveller_form.custom_destination_name }}
+                            </div>
+                            <div>
+                                <label class="form-label">Custom Distance (KM)</label>
+                                {{ traveller_form.custom_distance_km }}
+                            </div>
+                            <div>
+                                <label class="form-label">Custom Fuel (Litres)</label>
+                                {{ traveller_form.custom_fuel_litres }}
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <button type="button" id="add-internal-traveller-btn" class="btn btn-outline-primary mt-2">+ Add Internal Traveller</button>
+</div>
+
+<div class="form-section">
+    <div class="form-section-header">
+        <div class="form-section-title">Conference Cost Estimate</div>
+    </div>
+
+    <div class="travel-table-wrap">
+        <table class="travel-table">
+            <tbody>
+                <tr>
+                    <th style="width:260px;">Estimated Conference Cost</th>
+                    <td>
+                        <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            name="estimated_conference_cost"
+                            class="form-control"
+                            value="{% if conference_cost_obj %}{{ conference_cost_obj.estimated_cost }}{% endif %}"
+                        >
+                    </td>
+                </tr>
+                <tr>
+                    <th>Estimate Comment</th>
+                    <td>
+                        <textarea
+                            name="conference_estimate_comment"
+                            class="form-control"
+                            rows="2"
+                        >{% if conference_cost_obj %}{{ conference_cost_obj.estimate_comment }}{% endif %}</textarea>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ================= EXTERNAL TRAVELLERS ================= -->
+<div class="form-section">
+    <div class="form-section-header">
+        <div class="form-section-title">External Travellers</div>
+    </div>
+
+    <table class="travel-table" id="external-travellers-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Traveller Name</th>
+                <th>Destination</th>
+                <th>Custom Trip</th>
+                <th>Departure</th>
+                <th>Return</th>
+                <th>Nights</th>
+                <th>Allowance Type</th>
+                <th>Accommodation / T&amp;T</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for traveller_form in external_traveller_formset %}
+                <tr class="main-traveller-row">
+                    <td class="row-number">{{ forloop.counter }}</td>
+                    <td>{{ traveller_form.full_name }}</td>
+                    <td>{{ traveller_form.destination }}</td>
+                    <td>{{ traveller_form.use_custom_trip }}</td>
+                    <td>{{ traveller_form.departure_date }}</td>
+                    <td>{{ traveller_form.return_date }}</td>
+                    <td>{{ traveller_form.number_of_nights }}</td>
+                    <td>{{ traveller_form.external_allowance_type }}</td>
+                    <td>
+                        {{ traveller_form.accommodation }}
+                        {{ traveller_form.t_and_t_category }}
+                    </td>
+
+                    {{ traveller_form.id }}
+                    {{ traveller_form.internal_user.as_hidden }}
+                    {{ traveller_form.is_external.as_hidden }}
+                    {{ traveller_form.allowance_type.as_hidden }}
+                    {{ traveller_form.own_car_reg.as_hidden }}
+                    {{ traveller_form.commutation_rate.as_hidden }}
+                    {{ traveller_form.subsistence_rate.as_hidden }}
+                    {{ traveller_form.out_of_pocket_rate.as_hidden }}
+                    {{ traveller_form.cost_code.as_hidden }}
+                    {{ traveller_form.travel_mode.as_hidden }}
+                    {{ traveller_form.placeholder_hotel.as_hidden }}
+                </tr>
+                <tr class="custom-trip-row" style="display:none;">
+                    <td></td>
+                    <td colspan="8">
+                        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; padding:10px 0;">
+                            <div>
+                                <label class="form-label">Custom Destination</label>
+                                {{ traveller_form.custom_destination_name }}
+                            </div>
+                            <div>
+                                <label class="form-label">Custom Distance (KM)</label>
+                                {{ traveller_form.custom_distance_km }}
+                            </div>
+                            <div>
+                                <label class="form-label">Custom Fuel (Litres)</label>
+                                {{ traveller_form.custom_fuel_litres }}
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <button type="button" id="add-external-traveller-btn" class="btn btn-outline-primary mt-2">+ Add External Traveller</button>
+</div>
+
+</div>
+
+{% if editing %}
+<div class="form-section">
+    <div class="form-section-header">
+        <div class="form-section-title">Travel Summary</div>
+        <div class="form-section-badge">Live</div>
+    </div>
+
+    <div class="travel-table-wrap">
+        <table class="travel-table">
+            <tbody>
+                <tr><th>Total Travellers</th><td>{{ vehicle_summary.total_travellers }}</td></tr>
+                <tr><th>Company Car Users</th><td>{{ vehicle_summary.company_car_users }}</td></tr>
+                <tr><th>Pool Passengers</th><td>{{ vehicle_summary.pool_passengers }}</td></tr>
+                <tr><th>Vehicles Required</th><td>{{ vehicle_summary.vehicles_required }}</td></tr>
+                <tr><th>Drivers Required</th><td>{{ vehicle_summary.drivers_required }}</td></tr>
+                <tr><th>Accommodation Required</th><td>{{ vehicle_summary.accommodation_required_count }}</td></tr>
+
+                <tr><th>Estimated Fuel (L)</th><td>{{ cost_summary.fuel_total_litres }}</td></tr>
+                <tr><th>Fuel Cost</th><td>{{ cost_summary.fuel_total_cost }}</td></tr>
+
+                <tr><th>Total Allowances</th><td>{{ cost_summary.total_allowances }}</td></tr>
+                <tr><th>Total Hotel Cost</th><td>{{ cost_summary.total_hotel_cost }}</td></tr>
+                <tr><th>Conference Cost</th><td>{{ cost_summary.conference_cost }}</td></tr>
+
+                <tr>
+                    <th>Grand Total</th>
+                    <td><strong>{{ cost_summary.grand_total }}</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="form-actions">
+<button type="submit" name="action_type" value="submit" class="btn btn-success" formnovalidate>
+Submit Travel Request
+</button>
+
+<button type="submit" name="action_type" value="draft" class="btn btn-secondary" formnovalidate>
+Save Draft
+</button>
+
+<button type="submit" name="action_type" value="cancel" class="btn btn-outline-danger" formnovalidate>
+Cancel Travel
+</button>
+
+<a href="{% url 'travel:list' %}" class="btn btn-outline-secondary">
+Back to Travel Dashboard
+</a>
+</div>
+
+</form>
+
+</div>
+</div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.querySelector("form[method='post']");
+  if (!form) return;
+
+  form.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter") return;
+
+    const target = event.target;
+    const tag = (target.tagName || "").toLowerCase();
+
+    if (tag === "textarea") return;
+  });
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  function resetVisibleFields(row) {
+    row.querySelectorAll("input, select, textarea").forEach(function (el) {
+      const tag = (el.tagName || "").toLowerCase();
+      const type = (el.type || "").toLowerCase();
+
+      if (type === "hidden") return;
+
+      if (type === "checkbox" || type === "radio") {
+        el.checked = false;
+        return;
+      }
+
+      if (tag === "select") {
+        el.selectedIndex = 0;
+        return;
+      }
+
+      el.value = "";
+    });
+  }
+
+  function renumberMainRows(tbody) {
+    const mainRows = tbody.querySelectorAll("tr.main-traveller-row");
+    mainRows.forEach(function (row, idx) {
+      const cell = row.querySelector(".row-number");
+      if (cell) {
+        cell.textContent = idx + 1;
+      }
+    });
+  }
+
+  function toggleCustomTripRowForCheckbox(checkbox) {
+    const mainRow = checkbox.closest("tr.main-traveller-row");
+    if (!mainRow) return;
+
+    const customRow = mainRow.nextElementSibling;
+    if (!customRow || !customRow.classList.contains("custom-trip-row")) return;
+
+    customRow.style.display = checkbox.checked ? "" : "none";
+  }
+
+  function bindCustomTripToggles(scope) {
+    scope.querySelectorAll("input[type='checkbox'][name$='-use_custom_trip']").forEach(function (checkbox) {
+      checkbox.onchange = function () {
+        toggleCustomTripRowForCheckbox(checkbox);
+      };
+      toggleCustomTripRowForCheckbox(checkbox);
+    });
+  }
+
+  function cloneTravellerPair(isExternal) {
+    const prefix = isExternal ? "external_travellers" : "travellers";
+    const totalForms = document.getElementById(isExternal ? "id_external_travellers-TOTAL_FORMS" : "id_travellers-TOTAL_FORMS");
+    const tbody = document.querySelector(isExternal ? "#external-travellers-table tbody" : "#internal-travellers-table tbody");
+
+    if (!totalForms || !tbody) return;
+
+    const index = parseInt(totalForms.value, 10);
+    const mainRows = tbody.querySelectorAll("tr.main-traveller-row");
+    if (!mainRows.length) return;
+
+    const lastMainRow = mainRows[mainRows.length - 1];
+    const lastCustomRow = lastMainRow.nextElementSibling;
+
+    if (!lastCustomRow || !lastCustomRow.classList.contains("custom-trip-row")) return;
+
+    const newMainRow = lastMainRow.cloneNode(true);
+    const newCustomRow = lastCustomRow.cloneNode(true);
+
+    [newMainRow, newCustomRow].forEach(function (row) {
+      row.querySelectorAll("input, select, textarea, label").forEach(function (el) {
+        if (el.name) {
+          el.name = el.name.replace(new RegExp(prefix + "-\\d+-", "g"), prefix + "-" + index + "-");
+        }
+        if (el.id) {
+          el.id = el.id.replace(new RegExp(prefix + "-\\d+-", "g"), prefix + "-" + index + "-");
+        }
+        if (el.htmlFor) {
+          el.htmlFor = el.htmlFor.replace(new RegExp(prefix + "-\\d+-", "g"), prefix + "-" + index + "-");
+        }
+      });
+    });
+
+    resetVisibleFields(newMainRow);
+    resetVisibleFields(newCustomRow);
+
+    newMainRow.querySelectorAll("input[type='hidden'][name$='-id']").forEach(function (el) {
+      el.value = "";
+    });
+    newCustomRow.querySelectorAll("input[type='hidden'][name$='-id']").forEach(function (el) {
+      el.value = "";
+    });
+
+    const isExternalField = newMainRow.querySelector("input[name$='-is_external']");
+    if (isExternalField) {
+      if (isExternalField.type === "checkbox") {
+        isExternalField.checked = isExternal;
+      } else {
+        isExternalField.value = isExternal ? "True" : "";
+      }
+    }
+
+    newCustomRow.style.display = "none";
+
+    tbody.appendChild(newMainRow);
+    tbody.appendChild(newCustomRow);
+
+    totalForms.value = index + 1;
+
+    renumberMainRows(tbody);
+    bindCustomTripToggles(tbody);
+  }
+
+  const addInternalBtn = document.getElementById("add-internal-traveller-btn");
+  const addExternalBtn = document.getElementById("add-external-traveller-btn");
+
+  if (addInternalBtn) {
+    addInternalBtn.addEventListener("click", function () {
+      cloneTravellerPair(false);
+    });
+  }
+
+  if (addExternalBtn) {
+    addExternalBtn.addEventListener("click", function () {
+      cloneTravellerPair(true);
+    });
+  }
+
+  bindCustomTripToggles(document);
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const form = document.querySelector("form[method='post']");
+  if (!form) return;
+
+  form.addEventListener("submit", function (event) {
+    const invalidFields = Array.from(form.querySelectorAll(":invalid"));
+
+    if (invalidFields.length > 0) {
+      event.preventDefault();
+
+      const details = invalidFields.map((el, i) => {
+        return [
+          `${i + 1}. name=${el.name || "(no name)"}`,
+          `id=${el.id || "(no id)"}`,
+          `type=${el.type || el.tagName}`,
+          `value=${el.value || ""}`
+        ].join(" | ");
+      }).join("\n");
+
+      alert("Invalid fields detected:\n\n" + details);
+
+      console.log("Invalid fields:", invalidFields);
+      invalidFields[0].focus();
+    }
+  });
+});
+</script>
+
+{% endblock %}

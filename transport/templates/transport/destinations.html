@@ -1,0 +1,85 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Destinations | Fleet Management{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="memo-wrapper">
+
+<div class="dest-head">
+  <div>
+    <h1>Route Distances</h1>
+    <p>Manage route distances used for transport planning and travel cost calculations.</p>
+  </div>
+</div>
+
+    <div class="memo-table-card">
+      <div class="memo-table-card-head">
+        <div>
+          <div class="memo-table-card-title">Route Distance Register</div>
+          <div class="memo-table-card-subtitle">Distances between destination pairs used to determine estimated route travel kilometres and transport fuel needs.</div>
+        </div>
+        <div class="dest-badge">{{ route_distances|length }} route{{ route_distances|length|pluralize }}</div>
+      </div>
+
+      {% if route_distances %}
+      <div class="memo-table-wrap">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th>From Destination</th>
+              <th>To Destination</th>
+              <th style="width:220px;">Distance (KM)</th>
+              <th style="width:140px;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in route_distances %}
+            <tr>
+              <td class="dest-name">{{ r.from_destination.name }}</td>
+              <td class="dest-name">{{ r.to_destination.name }}</td>
+              <td>
+                <form method="post" style="display:flex; gap:6px; align-items:center;">
+                  {% csrf_token %}
+                  <input type="hidden" name="route_id" value="{{ r.id }}">
+
+                  <input type="number"
+                         name="distance_km"
+                         value="{{ r.distance_km }}"
+                         step="0.01"
+                         style="width:100px; padding:6px 8px; border:1px solid #d6dbe1; border-radius:6px;">
+
+                  <button type="submit" class="btn btn-sm btn-success">
+                    Save
+                  </button>
+                </form>
+              </td>
+
+              <td>
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="route_id" value="{{ r.id }}">
+                  <input type="hidden" name="toggle_active" value="1">
+
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    {% if r.is_active %}Disable{% else %}Enable{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="dest-empty">
+        <h6>No route distances configured</h6>
+        <p class="mb-0">Distance pairs will appear here once they are added to the transport module.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

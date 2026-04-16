@@ -1,0 +1,66 @@
+{% extends "core/base.html" %}
+{% load humanize %}
+{% block title %}Negotiated Terms{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1100px;">
+
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;">
+    <div>
+      <h1 style="margin:0;">Negotiated Terms</h1>
+      <div style="opacity:.8; margin-top:6px;">
+        Route (Supplier-Route): <b>{{ route.route_name }}</b> &nbsp;|&nbsp;
+        Fuel: <b>{{ route.fuel.code }}</b> &nbsp;|&nbsp;
+        Negotiation Set: <b>{{ negotiation_set.name }}</b>
+      </div>
+      <div style="opacity:.65; margin-top:6px;">
+        These values are annual defaults. Run input pages will load them as defaults but remain editable per run.
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a class="btn btn-light" href="/er-pricing/system-admin/routes/">← Back to Supplier-Routes</a>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div style="margin-bottom:12px;">
+      {% for m in messages %}
+        <div class="card" style="padding:10px; margin-bottom:8px;">
+          <b>{{ m.tags|default:"info" }}</b>: {{ m }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="card" style="padding:14px;">
+    <form method="post">
+      {% csrf_token %}
+
+      <table class="table" style="width:100%;">
+        <thead>
+          <tr>
+            <th style="width:55%;">Parameter</th>
+            <th style="width:45%;">Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <td><b>{{ r.label }}</b><div style="opacity:.6; font-size:12px;">{{ r.key }}</div></td>
+              <td>
+                <input class="form-control" type="text" inputmode="decimal" name="{{ r.key }}" value="{{ r.value|floatformat:2|intcomma }}">
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div style="display:flex; gap:8px; margin-top:10px;">
+        <button class="btn btn-primary" type="submit">Save Terms</button>
+        <a class="btn btn-light" href="/er-pricing/system-admin/routes/">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

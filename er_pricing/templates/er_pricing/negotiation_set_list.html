@@ -1,0 +1,110 @@
+{% extends "core/base.html" %}
+{% block title %}Negotiation Sets{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1100px;">
+
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px;">
+    <div>
+      <h1 style="margin:0;">Negotiation Sets</h1>
+      <div style="opacity:.75; margin-top:6px;">
+        Annual/period negotiated parameters container (used to default-load route inputs).
+      </div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a class="btn btn-light" href="/er-pricing/system-admin/">← Back</a>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div style="margin-bottom:12px;">
+      {% for m in messages %}
+        <div class="card" style="padding:10px; margin-bottom:8px;">
+          <b>{{ m.tags|default:"info" }}</b>: {{ m }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div style="display:grid; grid-template-columns: 420px 1fr; gap:12px; align-items:start;">
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 10px 0;">
+        {% if edit_obj %}Edit{% else %}Create{% endif %} Negotiation Set
+      </h3>
+
+      <form method="post">
+        {% csrf_token %}
+        {% if edit_obj %}
+          <input type="hidden" name="id" value="{{ edit_obj.id }}">
+        {% endif %}
+
+        <div style="display:grid; gap:10px;">
+          <div>
+            <div style="font-weight:600; margin-bottom:4px;">Name</div>
+            {{ form.name }}
+            {% if form.name.errors %}<div style="color:#b00020;">{{ form.name.errors }}</div>{% endif %}
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div>
+              <div style="font-weight:600; margin-bottom:4px;">Valid from</div>
+              {{ form.valid_from }}
+              {% if form.valid_from.errors %}<div style="color:#b00020;">{{ form.valid_from.errors }}</div>{% endif %}
+            </div>
+            <div>
+              <div style="font-weight:600; margin-bottom:4px;">Valid to</div>
+              {{ form.valid_to }}
+              {% if form.valid_to.errors %}<div style="color:#b00020;">{{ form.valid_to.errors }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div>
+            <label style="display:flex; gap:8px; align-items:center;">
+              {{ form.is_active }} <span>Active</span>
+            </label>
+            {% if form.is_active.errors %}<div style="color:#b00020;">{{ form.is_active.errors }}</div>{% endif %}
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:6px;">
+            <button class="btn btn-primary" type="submit">Save</button>
+            <a class="btn btn-light" href="/er-pricing/system-admin/negotiations/">Clear</a>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 10px 0;">Existing Sets</h3>
+
+      <table class="table" style="width:100%;">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Valid From</th>
+            <th>Valid To</th>
+            <th>Active</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for x in items %}
+            <tr>
+              <td><b>{{ x.name }}</b></td>
+              <td>{{ x.valid_from }}</td>
+              <td>{{ x.valid_to }}</td>
+              <td>{% if x.is_active %}Yes{% else %}No{% endif %}</td>
+              <td style="text-align:right;">
+                <a class="btn btn-sm btn-light" href="/er-pricing/system-admin/negotiations/?edit={{ x.id }}">Edit</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5" style="opacity:.7;">No negotiation sets yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

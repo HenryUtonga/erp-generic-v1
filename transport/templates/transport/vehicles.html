@@ -1,0 +1,91 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Vehicle Management | Fleet Management{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="memo-wrapper">
+
+    <div class="page-head">
+      <div>
+        <h1 class="h1">Vehicle Management</h1>
+        <p class="muted">Manage MERA fleet vehicles by office, fuel type, assignment type, and operating status.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'transport:home' %}">Back to Fleet Management</a>
+      </div>
+    </div>
+
+    <div class="memo-table-card">
+      <div class="section-top">
+        <div>
+          <div class="card-title">Fleet Vehicles</div>
+          <div class="section-note">Click Active or Inactive to change vehicle availability.</div>
+        </div>
+      </div>
+
+      {% if vehicles %}
+        <div class="memo-table-wrap">
+          <table class="memo-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Registration</th>
+                <th>Vehicle</th>
+                <th>Fuel Type</th>
+                <th>Assignment Type</th>
+                <th>Office</th>
+                <th>Assigned User</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in vehicles %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td><strong>{{ item.registration_number }}</strong></td>
+                <td>
+                  <div class="vehicle-meta">
+                    <span>{{ item.make }}</span>
+                    <span class="vehicle-sub">{{ item.model|default:"-" }}</span>
+                  </div>
+                </td>
+                <td>{{ item.get_fuel_type_display }}</td>
+                <td>{{ item.get_assignment_type_display }}</td>
+                <td>{% if item.base_destination %}{{ item.base_destination.name }}{% else %}-{% endif %}</td>
+                <td>
+                  {% if item.assigned_to %}
+                    {{ item.assigned_to.get_full_name|default:item.assigned_to.username }}
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="post" action="{% url 'transport:vehicle_toggle_active' item.id %}" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="status-chip {% if item.is_active %}active{% else %}inactive{% endif %}" style="cursor:pointer;">
+                      {% if item.is_active %}Active{% else %}Inactive{% endif %}
+                    </button>
+                  </form>
+                </td>
+
+                <td>
+                  <a class="btn btn-sm btn-outline-primary" href="{% url 'transport:vehicle_edit' item.id %}">
+                    Edit
+                  </a>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No vehicles have been loaded yet.</div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+{% endblock %}

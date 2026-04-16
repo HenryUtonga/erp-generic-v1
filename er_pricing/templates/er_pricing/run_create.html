@@ -1,0 +1,38 @@
+{% extends "core/base.html" %}
+{% block title %}Create Run{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px;">
+  <h1 style="margin:18px 0;">Create Pricing Run</h1>
+
+  <div class="card" style="padding:16px;">
+    <form method="post">
+      {% csrf_token %}
+      {% if form.errors %}
+        <div class="alert alert-danger" style="margin-bottom:12px;">
+          <strong>Fix the errors below:</strong>
+          {{ form.errors }}
+        </div>
+      {% endif %}
+      <div style="display:grid; gap:12px;">
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:6px;">Run name</label>
+          {{ form.run_name }}
+        </div>
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:6px;">Run date</label>
+          {{ form.run_date }}
+        </div>
+        <div>
+          <label style="display:block; font-weight:600; margin-bottom:6px;">Notes</label>
+          {{ form.notes }}
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-primary" type="submit">Create</button>
+          <a class="btn btn-light" href="{% url "er_pricing:run_list" %}">Cancel</a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

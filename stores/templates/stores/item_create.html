@@ -1,0 +1,163 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}New Store Item | MERA MIS{% endblock %}
+
+{% block content %}
+<style>
+.store-wrapper{
+  max-width:1100px;
+  margin:auto;
+}
+
+.store-card{
+  border:1px solid #e6eaee;
+  border-radius:14px;
+  background:white;
+  padding:32px;
+}
+
+.store-section{
+  background:#fbfcfd;
+  border:1px solid #e6eaee;
+  border-radius:12px;
+  padding:22px;
+  margin-bottom:24px;
+}
+
+.store-section-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:18px;
+  border-bottom:1px solid #e9edf2;
+  padding-bottom:10px;
+}
+
+.store-section-title{
+  font-weight:700;
+  font-size:1.05rem;
+  color:#1f2937;
+}
+
+.store-section-badge{
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.3px;
+  text-transform:uppercase;
+  background:#f2f5f8;
+  border:1px solid #e4e8ec;
+  padding:4px 10px;
+  border-radius:999px;
+  color:#6b7280;
+}
+
+.store-grid{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  gap:14px 20px;
+  align-items:center;
+}
+
+.store-label{
+  font-weight:600;
+  color:#374151;
+  font-size:.95rem;
+}
+
+.store-value input,
+.store-value select{
+  width:100%;
+  border:1px solid #d6dbe1;
+  border-radius:8px;
+  padding:8px 10px;
+  height:42px;
+}
+
+.store-help{
+  font-size:12px;
+  color:#6b7280;
+  margin-top:4px;
+}
+
+.store-actions{
+  display:flex;
+  gap:10px;
+  margin-top:20px;
+}
+</style>
+
+<div class="container-fluid py-4">
+  <div class="store-wrapper">
+
+    <h2 style="font-weight:700">New Store Item</h2>
+    <p style="color:#6b7280;margin-bottom:24px">
+      Add an inventory item to Stores master data
+    </p>
+
+    <div class="store-card">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors or form.errors %}
+        <div style="margin-bottom:20px; border:2px solid #fecaca; background:#fef2f2; color:#991b1b; border-radius:10px; padding:14px 16px;">
+          <div style="font-weight:700; margin-bottom:8px;">Please correct the following:</div>
+
+          {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+              <div>• {{ error }}</div>
+            {% endfor %}
+          {% endif %}
+
+          {% for field in form %}
+            {% if field.errors %}
+              {% for error in field.errors %}
+                <div>• {{ field.label }}: {{ error }}</div>
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="store-section">
+          <div class="store-section-header">
+            <div class="store-section-title">Item Details</div>
+            <div class="store-section-badge">Section 1</div>
+          </div>
+
+          <div class="store-grid">
+            <div class="store-label">Item Name</div>
+            <div class="store-value">
+              {{ form.name }}
+              <div class="store-help">Enter the item name as it should appear in stock records and requisitions.</div>
+            </div>
+
+            <div class="store-label">Category</div>
+            <div class="store-value">
+              {{ form.category }}
+              <div class="store-help">Select the correct category: Consumables, Toiletries, or Stationery.</div>
+            </div>
+
+            <div class="store-label">Quantity Available</div>
+            <div class="store-value">
+              {{ form.quantity_available }}
+              <div class="store-help">Enter the current quantity available in stores.</div>
+            </div>
+
+            <div class="store-label">Reorder Level</div>
+            <div class="store-value">
+              {{ form.reorder_level }}
+              <div class="store-help">The system will flag this item as low stock when available quantity reaches this level.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="store-actions">
+          <button type="submit" class="btn btn-solid">Save Item</button>
+          <a href="{% url 'stores:index' %}" class="btn btn-ghost">Cancel</a>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

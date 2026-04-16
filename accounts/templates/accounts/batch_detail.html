@@ -1,0 +1,130 @@
+{% extends "core/base_internal.html" %}
+{% load humanize %}
+
+{% block title %}{{ batch.reference }} | Accounts | MERA MIS{% endblock %}
+
+{% block content %}
+
+<div class="batch-hero">
+  <div class="batch-ref">{{ batch.reference }}</div>
+  <p class="batch-sub">Accounts payment batch prepared from approved travel financial lines.</p>
+
+  {% if batch.status == "OPEN" %}
+    <span class="status-pill status-open">{{ batch.get_status_display }}</span>
+  {% else %}
+    <span class="status-pill status-processed">{{ batch.get_status_display }}</span>
+  {% endif %}
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Grand Total</div>
+    <div class="stat-value">{{ batch.grand_total|intcomma }}</div>
+    <div class="stat-sub">Final reconciled batch total</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Travellers</div>
+    <div class="stat-value">{{ items|length }}</div>
+    <div class="stat-sub">Traveller payment lines in this batch</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Created</div>
+    <div class="stat-value" style="font-size:20px;">{{ batch.created_at|date:"d M Y" }}</div>
+    <div class="stat-sub">By {{ batch.created_by|default:"—" }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Processed</div>
+    <div class="stat-value" style="font-size:20px;">
+      {% if batch.processed_at %}{{ batch.processed_at|date:"d M Y" }}{% else %}—{% endif %}
+    </div>
+    <div class="stat-sub">By {{ batch.processed_by|default:"—" }}</div>
+  </div>
+</div>
+
+<div class="totals-grid">
+  <div class="total-card">
+    <div class="label">Allowances</div>
+    <div class="value">{{ batch.total_allowances|intcomma }}</div>
+  </div>
+  <div class="total-card">
+    <div class="label">Hotel Cost</div>
+    <div class="value">{{ batch.total_hotel_cost|intcomma }}</div>
+  </div>
+  <div class="total-card">
+    <div class="label">Transport Cost</div>
+    <div class="value">{{ batch.total_transport_cost|intcomma }}</div>
+  </div>
+  <div class="total-card">
+    <div class="label">Grand Total</div>
+    <div class="value">{{ batch.grand_total|intcomma }}</div>
+  </div>
+</div>
+
+{% if batch.status == "OPEN" %}
+<div class="action-bar" style="display:flex; gap:10px; align-items:center;">
+
+  <!-- Export Button -->
+  <a href="{% url 'accounts:export_batch' batch.id %}" 
+     class="btn-strong" 
+     style="background:#12b76a;">
+    Export EFT File
+  </a>
+
+  <!-- Mark Processed -->
+  <form method="post" action="{% url 'accounts:index' %}" style="margin:0;">
+    {% csrf_token %}
+    <input type="hidden" name="form_name" value="mark_accounts_batch_processed">
+    <input type="hidden" name="batch_id" value="{{ batch.id }}">
+    <button class="btn-strong">Mark Batch as Processed</button>
+  </form>
+
+</div>
+{% endif %}
+
+{% if items %}
+  {% for item in items %}
+    <div class="traveller-block">
+      <div class="traveller-head">
+        <div>
+          <h2 class="traveller-name">{{ item.traveller_name }}</h2>
+          <div class="traveller-meta">
+            {{ item.grade|default:"—" }} • {{ item.allowance_type|default:"—" }} • {{ item.destination|default:"—" }}
+          </div>
+        </div>
+        <div class="traveller-total">
+          <div class="label">Line Total</div>
+          <div class="value">
+            {{ item.total_allowance|default:0|add:item.total_hotel_cost|default:0|intcomma }}
+          </div>
+        </div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini-box">
+          <div class="k">Allowance</div>
+          <div class="v">{{ item.total_allowance|intcomma }}</div>
+        </div>
+        <div class="mini-box">
+          <div class="k">Hotel Cost</div>
+          <div class="v">{{ item.total_hotel_cost|intcomma }}</div>
+        </div>
+        <div class="mini-box">
+          <div class="k">Purpose</div>
+          <div class="v" style="font-size:15px;">{{ item.purpose|default:"—" }}</div>
+        </div>
+        <div class="mini-box">
+          <div class="k">Batch Status</div>
+          <div class="v" style="font-size:16px;">{{ batch.get_status_display }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <div class="empty">No traveller items found in this batch.</div>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,312 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Supplier Master | Accounts{% endblock %}
+
+{% block content %}
+<style>
+.fleet-wrapper{
+  max-width:1400px;
+  margin:auto;
+}
+
+.fleet-card{
+  border:1px solid #e6eaee;
+  border-radius:14px;
+  background:white;
+  padding:24px;
+}
+
+.fleet-table-wrap{
+  overflow-x:auto;
+  margin-top:18px;
+  border:1px solid #e6eaee;
+  border-radius:12px;
+  background:#fff;
+}
+
+.fleet-table{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
+}
+
+.fleet-table thead th{
+  background:#f8fafc;
+  color:#374151;
+  font-weight:700;
+  font-size:.92rem;
+  padding:14px 12px;
+  border-bottom:1px solid #e5e7eb;
+  text-align:left;
+  white-space:nowrap;
+}
+
+.fleet-table tbody td{
+  padding:14px 12px;
+  border-bottom:1px solid #eef2f6;
+  vertical-align:middle;
+  color:#1f2937;
+}
+
+.fleet-table tbody tr:hover{
+  background:#fbfdff;
+}
+
+.fleet-table tbody tr:last-child td{
+  border-bottom:none;
+}
+
+.status-chip{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:92px;
+  padding:7px 12px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  border:1px solid transparent;
+}
+
+.status-chip.active{
+  background:#ecfdf3;
+  color:#027a48;
+  border-color:#abefc6;
+}
+
+.status-chip.inactive{
+  background:#fff4ed;
+  color:#b54708;
+  border-color:#fed7aa;
+}
+
+.inline-form{
+  margin:0;
+}
+
+.table-actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+
+.section-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-bottom:8px;
+  flex-wrap:wrap;
+}
+
+.section-note{
+  color:#6b7280;
+  font-size:.94rem;
+}
+
+.field-input{
+  width:100%;
+  min-width:140px;
+  border:1px solid #d0d7de;
+  border-radius:8px;
+  padding:10px 12px;
+  font-size:.95rem;
+  background:#fff;
+}
+
+.field-input:focus{
+  outline:none;
+  border-color:#98a2b3;
+}
+
+.save-btn{
+  border:none;
+  border-radius:8px;
+  padding:10px 14px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.msg-stack{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  margin-bottom:16px;
+}
+
+.msg{
+  padding:12px 14px;
+  border-radius:10px;
+  font-size:.95rem;
+}
+
+.msg.success{
+  background:#ecfdf3;
+  color:#027a48;
+  border:1px solid #abefc6;
+}
+
+.msg.error{
+  background:#fef3f2;
+  color:#b42318;
+  border:1px solid #fecdca;
+}
+
+@media (max-width: 768px){
+  .fleet-table{
+    min-width:1200px;
+  }
+}
+</style>
+
+<div class="container-fluid py-4">
+  <div class="fleet-wrapper">
+
+    <div class="page-head">
+      <div>
+        <h1 class="h1">Supplier Master</h1>
+        <p class="muted">Manage suppliers and their bank details for Accounts payment preparation.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'accounts:index' %}">Back to Accounts</a>
+      </div>
+    </div>
+
+    {% if messages %}
+      <div class="msg-stack">
+        {% for message in messages %}
+          <div class="msg {% if message.tags == 'success' %}success{% else %}error{% endif %}">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="fleet-card">
+      <div class="section-top">
+        <div>
+          <div class="card-title">Suppliers</div>
+          <div class="section-note">View supplier names and bank details used when preparing supplier payments.</div>
+        </div>
+      </div>
+
+      {% if suppliers %}
+        <div class="fleet-table-wrap">
+          <table class="fleet-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Supplier</th>
+                <th>Bank Name</th>
+                <th>Account Name</th>
+                <th>Account Number</th>
+                <th>Sort Code</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+
+{% for item in suppliers %}
+<tr>
+  <td>
+    {{ forloop.counter }}
+    <form id="supplier-form-{{ item.id }}" method="post" action="{% url 'accounts:update_supplier' item.id %}" style="display:none;">
+      {% csrf_token %}
+    </form>
+  </td>
+
+  <td>
+    <input
+      type="text"
+      name="name"
+      value="{{ item.name }}"
+      class="field-input"
+      form="supplier-form-{{ item.id }}"
+      required
+    >
+  </td>
+
+  <td>
+    <input
+      type="text"
+      name="bank_name"
+      value="{{ item.bank_name }}"
+      class="field-input"
+      form="supplier-form-{{ item.id }}"
+    >
+  </td>
+
+  <td>
+    <input
+      type="text"
+      name="account_name"
+      value="{{ item.account_name }}"
+      class="field-input"
+      form="supplier-form-{{ item.id }}"
+    >
+  </td>
+
+  <td>
+    <input
+      type="text"
+      name="account_number"
+      value="{{ item.account_number }}"
+      class="field-input"
+      form="supplier-form-{{ item.id }}"
+    >
+  </td>
+
+  <td>
+    <input
+      type="text"
+      name="sort_code"
+      value="{{ item.sort_code }}"
+      class="field-input"
+      form="supplier-form-{{ item.id }}"
+    >
+  </td>
+
+  <td>
+    <div class="table-actions">
+      <button type="submit" class="save-btn btn btn-primary" form="supplier-form-{{ item.id }}">
+        Save
+      </button>
+
+      <form method="post" action="{% url 'accounts:delete_supplier' item.id %}" class="inline-form" onsubmit="return confirm('Delete this supplier?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger btn-sm">
+          Delete
+        </button>
+      </form>
+    </div>
+  </td>
+</tr>
+{% endfor %}
+
+
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No suppliers have been added yet.</div>
+      {% endif %}
+    </div>
+
+    <div style="margin-top:20px;">
+      <form method="post" action="{% url 'accounts:add_supplier' %}">
+        {% csrf_token %}
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="text" name="name" placeholder="Supplier name" class="field-input" required>
+          <input type="text" name="bank_name" placeholder="Bank Name" class="field-input">
+          <input type="text" name="account_name" placeholder="Account Name" class="field-input">
+          <input type="text" name="account_number" placeholder="Account Number" class="field-input">
+          <input type="text" name="sort_code" placeholder="Sort Code" class="field-input">
+          <button type="submit" class="btn btn-primary">Add Supplier</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

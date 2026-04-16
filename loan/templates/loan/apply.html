@@ -1,0 +1,310 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}New Loan Application | MERA MIS{% endblock %}
+
+{% block content %}
+<style>
+.loan-wrapper{
+  max-width:1100px;
+  margin:auto;
+}
+
+.loan-card{
+  border:1px solid #e6eaee;
+  border-radius:14px;
+  background:white;
+  padding:32px;
+}
+
+.loan-section{
+  background:#fbfcfd;
+  border:1px solid #e6eaee;
+  border-radius:12px;
+  padding:22px;
+  margin-bottom:24px;
+}
+
+.loan-section-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:18px;
+  border-bottom:1px solid #e9edf2;
+  padding-bottom:10px;
+}
+
+.loan-section-title{
+  font-weight:700;
+  font-size:1.05rem;
+  color:#1f2937;
+}
+
+.loan-section-badge{
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.3px;
+  text-transform:uppercase;
+  background:#f2f5f8;
+  border:1px solid #e4e8ec;
+  padding:4px 10px;
+  border-radius:999px;
+  color:#6b7280;
+}
+
+.loan-grid{
+  display:grid;
+  grid-template-columns:220px 1fr;
+  gap:14px 20px;
+  align-items:center;
+}
+
+.loan-label{
+  font-weight:600;
+  color:#374151;
+  font-size:.95rem;
+}
+
+.loan-value input,
+.loan-value select{
+  width:100%;
+  border:1px solid #d6dbe1;
+  border-radius:8px;
+  padding:8px 10px;
+  height:42px;
+}
+
+.loan-value textarea{
+  width:100%;
+  border:1px solid #d6dbe1;
+  border-radius:8px;
+  padding:8px 10px;
+  min-height:110px;
+}
+
+.loan-help{
+  font-size:12px;
+  color:#6b7280;
+  margin-top:4px;
+}
+
+.loan-actions{
+  display:flex;
+  gap:10px;
+  margin-top:20px;
+}
+</style>
+
+<div class="container-fluid py-4">
+  <div class="loan-wrapper">
+
+    <h2 style="font-weight:700">New Loan Application</h2>
+    <p style="color:#6b7280;margin-bottom:24px">
+      Apply for a staff loan or advance
+    </p>
+
+    <div class="loan-card">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors or form.errors %}
+        <div style="margin-bottom:20px; border:2px solid #fecaca; background:#fef2f2; color:#991b1b; border-radius:10px; padding:14px 16px;">
+          <div style="font-weight:700; margin-bottom:8px;">Please correct the following:</div>
+
+          {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}
+              <div>• {{ error }}</div>
+            {% endfor %}
+          {% endif %}
+
+          {% for field in form %}
+            {% if field.errors %}
+              {% for error in field.errors %}
+                <div>• {{ field.label }}: {{ error }}</div>
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="loan-section">
+          <div class="loan-section-header">
+            <div class="loan-section-title">Applicant Details</div>
+            <div class="loan-section-badge">Section 1</div>
+          </div>
+
+          <div class="loan-grid">
+            <div class="loan-label">Loan Reference</div>
+            <div class="loan-value">
+              <input
+                type="text"
+                id="loan-reference-preview"
+                readonly
+                value="MERA/ADMIN/14/3/"
+              />
+              <div class="loan-help">
+                Preview only. Final reference number is assigned only when the loan is submitted.
+              </div>
+            </div>
+
+            <div class="loan-label">Applicant's Full Name</div>
+            <div class="loan-value">
+              {{ form.applicant_full_name }}
+            </div>
+
+            <div class="loan-label">Loan Type</div>
+            <div class="loan-value">
+              {{ form.loan_type }}
+              <div class="loan-help">Select the loan or advance product you are applying for.</div>
+            </div>
+
+            <div class="loan-label">Title of Post</div>
+            <div class="loan-value">
+              {{ form.position }}
+              <div class="loan-help">This will be pulled from Sage HR.</div>
+            </div>
+
+            <div class="loan-label">Date of First Appointment</div>
+            <div class="loan-value">
+              {{ form.first_appointment_date }}
+              <div class="loan-help">This will be pulled from Sage HR.</div>
+            </div>
+
+            <div class="loan-label">Terms of Appointment</div>
+            <div class="loan-value">
+              {{ form.terms_of_appointment }}
+              <div class="loan-help">Example: Permanent, Temporary, Contract.</div>
+            </div>
+
+            <div class="loan-label">Age</div>
+            <div class="loan-value">
+              {{ form.age }}
+              <div class="loan-help">This will be pulled from Sage HR.</div>
+            </div>
+
+            <div class="loan-label">Present Gross Salary</div>
+            <div class="loan-value">
+              {{ form.gross_salary }}
+              <div class="loan-help">This will be pulled from Sage.</div>
+            </div>
+
+            <div class="loan-label">Present Net Salary</div>
+            <div class="loan-value">
+              {{ form.present_salary }}
+              <div class="loan-help">This will be pulled from Sage.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="loan-section">
+          <div class="loan-section-header">
+            <div class="loan-section-title">Loan Details</div>
+            <div class="loan-section-badge">Section 2</div>
+          </div>
+
+          <div class="loan-grid">
+            <div class="loan-label">Purpose of Loan</div>
+            <div class="loan-value">
+              {{ form.purpose }}
+            </div>
+
+            <div class="loan-label">Amount of Loan Requested</div>
+            <div class="loan-value">
+              {{ form.requested_amount }}
+            </div>
+
+            <div class="loan-label">Repayment Months</div>
+            <div class="loan-value">
+              {{ form.repayment_months }}
+              <div id="repayment-hint" class="loan-help">
+                Enter the months you want to repay in. The system will later show the estimated monthly deduction here.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="loan-section">
+          <div class="loan-section-header">
+            <div class="loan-section-title">Consent</div>
+            <div class="loan-section-badge">Section 3</div>
+          </div>
+
+          <div class="loan-grid">
+            <div class="loan-label">Acknowledgement</div>
+            <div class="loan-value">
+              <div style="display:flex; align-items:flex-start; gap:10px;">
+                {{ form.consent_accepted }}
+                <label for="{{ form.consent_accepted.id_for_label }}" style="margin:0; line-height:1.6;">
+                  I {{ request.user.get_full_name|default:request.user.username }} do give consent to Malawi Energy Regulatory Authority that, in case of leaving employment of the Authority by whatever reason, including death in service, the Authority will have the prior right of claim against my terminal benefits.
+                </label>
+              </div>
+              <div class="loan-help">This consent is mandatory before submission.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="loan-section">
+          <div class="loan-section-header">
+            <div class="loan-section-title">Authentication</div>
+            <div class="loan-section-badge">Security</div>
+          </div>
+
+          <div class="loan-grid">
+            <div class="loan-label">Confirm Domain Password</div>
+             <div class="loan-value">
+              <input type="password" name="domain_password" placeholder="Enter your domain password" required>
+              <div class="loan-help">
+                Password confirmation is required to submit this loan application.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="loan-actions">
+          <button type="submit" class="btn btn-primary">
+            Create Loan Application
+          </button>
+
+          <a href="{% url 'loan:home' %}" class="btn btn-outline-secondary">
+            Cancel
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const loanTypeField = document.getElementById("id_loan_type");
+    const referenceField = document.getElementById("loan-reference-preview");
+
+    if (!loanTypeField || !referenceField) {
+        return;
+    }
+
+    const filingMapByText = {
+        "GENERAL PURPOSE LOAN": "5",
+        "MOTOR VEHICLE LOAN": "2",
+        "EDUCATIONAL LOAN": "4",
+        "EMERGENCY ADVANCE": "3",
+        "HOUSE LOAN": "1",
+        "MOTOR CYCLE LOAN": "9",
+        "BICYCLE LOAN": "6"
+    };
+
+    function updateReferencePreview() {
+        const selectedOption = loanTypeField.options[loanTypeField.selectedIndex];
+        const selectedText = selectedOption ? selectedOption.text.trim().toUpperCase() : "";
+
+        if (filingMapByText[selectedText]) {
+            referenceField.value = "MERA/ADMIN/14/3/" + filingMapByText[selectedText] + "/";
+        } else {
+            referenceField.value = "MERA/ADMIN/14/3/";
+        }
+    }
+
+    loanTypeField.addEventListener("change", updateReferencePreview);
+    updateReferencePreview();
+});
+</script>
+{% endblock %}

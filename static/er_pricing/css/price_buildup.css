@@ -1,0 +1,196 @@
+/* Excel-like look for Price Build Up */
+
+.pb-wrap {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+\1table-layout: auto;\2
+
+.pb-table th,
+.pb-table td{
+  border: 1px solid #d9dde3; /* Excel-ish gridline */
+  padding: 6px 8px;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pb-table thead th{
+  background: #f3f5f7;
+  font-weight: 700;
+}
+
+.pb-section td{
+  background: #eef2f6;
+  font-weight: 700;
+}
+
+.pb-blank td{
+  border-left-color: transparent;
+  border-right-color: transparent;
+  border-top-color: transparent;
+  border-bottom-color: transparent;
+  height: 8px;
+  padding: 0;
+}
+
+/* Sticky header + first column (Excel scrolling feel) */
+.pb-table thead th{
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.pb-table thead th:first-child{
+  z-index: 6;
+  background: #f3f5f7;
+}
+
+/* Section row sticky first column background */
+.pb-section td:first-child{
+  background: #eef2f6;
+}
+
+/* Subtle hover for readability */
+.pb-table tbody tr:hover td{
+  background: #fafbfc;
+}
+
+/* --- SECTION ROW FIX: allow colspan to span full width --- */
+.pb-section td{
+  position: static !important;
+  left: auto !important;
+  z-index: auto !important;
+  background: #eef2f6 !important;
+  font-weight: 700 !important;
+  text-align: left !important;
+}
+
+/* Also neutralize hover tint on section rows */
+.pb-table tbody tr.pb-section:hover td{
+  background: #eef2f6 !important;
+}
+
+/* ===== PB-EXCEL-HEADER ===== */
+.pb-excel-head{
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.pb-excel-head td{
+  border: 1px solid #aeb6bf;
+  background: #d9d9d9;
+  font-weight: 700;
+  text-align: center;
+  padding: 4px 8px;
+}
+.pb-excel-head .sub{
+  font-weight: 600;
+}
+
+/* --- EXCEL HEADING BLOCK (pb-excel-head) --- */
+table.pb-excel-head{
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 0 0 10px 0;
+  font-size: 12px;
+}
+
+.pb-excel-head td{
+  border: 1px solid #d9dde3;
+  padding: 6px 8px;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.pb-excel-head tr:first-child td{
+  font-size: 14px;
+  padding: 10px 8px;
+}
+
+.pb-excel-head td.sub{
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0;
+}
+
+.pb-table td:first-child, .pb-table th:first-child{ text-align:left; }
+
+.pb-table td:not(:first-child), .pb-table th:not(:first-child){ text-align:right; }
+
+/* PB SHRINK DISABLED: restores full-width stacked layout */
+
+/* PB_STACK_FIX: ensure the excel header table stays ABOVE the main table */
+.pb-wrap .card > div {
+  display: block !important;
+}
+.pb-excel-head,
+.pb-table {
+  width: 100% !important;
+  display: table !important;
+}
+.pb-excel-head { margin-bottom: 12px; }
+
+/* PB_STRONG_GRID_V1: restore the stronger lined "good" design (audit/Excel look) */
+.pb-wrap .card { padding: 14px; }
+
+.pb-excel-head{
+  border: 2px solid #8e99a6;
+  border-collapse: collapse;
+  width: 100%;
+}
+.pb-excel-head td{
+  border: 1px solid #aeb6bf;
+  padding: 8px 10px;
+  font-weight: 700;
+  letter-spacing: .2px;
+}
+.pb-excel-head .sub{
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: 0;
+}
+
+/* Main table strong grid */
+.pb-table{
+  border-collapse: collapse;
+  width: 100%;
+  border: 2px solid #8e99a6;         /* outer border thicker */
+  background: #fff;
+}
+.pb-table thead th{
+  border: 1px solid #aeb6bf;
+  background: #f2f4f7;               /* stronger header shade */
+  font-weight: 800;
+  padding: 8px 10px;
+}
+.pb-table td{
+  border: 1px solid #c1c9d2;         /* visible gridlines */
+  padding: 7px 10px;
+}
+
+/* Section rows (bands) */
+.pb-table tr.pb-section td{
+  background: #e9edf2;
+  font-weight: 800;
+  border-top: 2px solid #8e99a6;
+  border-bottom: 1px solid #aeb6bf;
+}
+
+/* Spacer rows should not "break" the grid look too much */
+.pb-table tr td[colspan]{
+  background: transparent;
+}
+
+/* Make numbers align nicely */
+.pb-table td:not(:first-child),
+.pb-table th:not(:first-child){
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

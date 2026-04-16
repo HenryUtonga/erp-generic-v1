@@ -1,0 +1,193 @@
+{% extends "core/base.html" %}
+{% load humanize er_extras %}
+{% load er_extras %}
+{% block title %}Global and local Variables{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1200px;">
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin:18px 0;">
+    <div>
+      <h1 style="margin:0;">Global variables</h1>
+      <div style="opacity:.8; margin-top:6px;">
+        Version 1: no run selector (per-run globals come in v2).
+      </div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <a class="btn btn-light" href="{% url 'er_pricing:system_admin_home' %}">← Back</a>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="card" style="padding:14px; margin-bottom:14px;">
+      <h3 style="margin:0 0 8px 0;">1) Global variables (apply across all fuels)</h3>
+      <div style="opacity:.75; margin-bottom:10px;">
+        Example: Exchange rate, levies (and more later).
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+        {% for fname, ftype in global_fields %}
+          <div>
+            <div style="font-size:13px; opacity:.85; margin-bottom:6px;"><b>{{ fname }}</b></div>
+            <input type="text"
+                   name="global__{{ fname }}"
+                   value="{{ global_obj|getattr:fname }}"
+                   style="width:100%; padding:8px;" />
+          </div>
+        {% empty %}
+          <div style="opacity:.8;">No editable global fields found.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 8px 0;">2) Fuel-specific global variables</h3>
+      <div style="opacity:.75; margin-bottom:10px;">
+        Example: density and platts price per fuel.
+      </div>
+
+      <div style="overflow:auto;">
+        <table class="table" style="width:100%; border-collapse:collapse; min-width:900px;">
+          <thead>
+            <tr style="background:#f4f6f8;">
+              <th style="text-align:left; padding:10px;">Fuel</th>
+              {% for fname, ftype in fuel_fields %}
+                {% if fname not in "ac19 ac20 ac21 ac22 ac23 ac24 ac25 ac26 ac27 ac36 ac38 ac42" %}
+                  <th style="text-align:left; padding:10px;">{{ fname }}</th>
+                {% endif %}
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for fuel in fuels %}
+              <tr style="border-top:1px solid #e6e8eb;">
+                <td style="padding:10px;">
+                  <b>{{ fuel.code }}</b> — {{ fuel.name }}
+                </td>
+
+                {% for fname, ftype in fuel_fields %}
+                  {% if fname not in "ac19 ac20 ac21 ac22 ac23 ac24 ac25 ac26 ac27 ac36 ac38 ac42" %}
+                    <td style="padding:10px;">
+                      <input type="text"
+                             name="fuel__{{ fuel.id }}__{{ fname }}"
+                             value="{{ fuel_globals|get_item:fuel.id|getattr:fname }}"
+                             style="width:160px; padding:6px;" />
+                    </td>
+                  {% endif %}
+                {% endfor %}
+              </tr>
+            {% empty %}
+              <tr><td style="padding:10px; opacity:.8;">No fuels found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px; margin-top:14px;">
+      <h3 style="margin:0 0 8px 0;">3) Levies</h3>
+      <div style="opacity:.75; margin-bottom:10px;">
+        These are not negotiated per supplier-route. Stored per fuel.
+      </div>
+
+      <div style="overflow:auto;">
+        <table class="table" style="width:100%; border-collapse:collapse; min-width:1100px;">
+          <thead>
+            <tr style="background:#f4f6f8;">
+              <th style="text-align:left; padding:10px;">Fuel</th>
+              <th style="text-align:left; padding:10px;">Energy Regulatory Levy (ac19)</th>
+              <th style="text-align:left; padding:10px;">Road Levy (ac20)</th>
+              <th style="text-align:left; padding:10px;">MBS Cess (ac21)</th>
+              <th style="text-align:left; padding:10px;">Rural Electrification Levy (ac22)</th>
+              <th style="text-align:left; padding:10px;">SFR Levy (ac23)</th>
+              <th style="text-align:left; padding:10px;">Distribution Fund (ac24)</th>
+              <th style="text-align:left; padding:10px;">Carbon Levy (ac25)</th>
+              <th style="text-align:left; padding:10px;">IBLC Recovery (ac26)</th>
+              <th style="text-align:left; padding:10px;">Under Recovery (ac27)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fuel in fuels %}
+              <tr style="border-top:1px solid #e6e8eb;">
+                <td style="padding:10px;">
+                  <b>{{ fuel.code }}</b> — {{ fuel.name }}
+                </td>
+                {% with fg=fuel_globals|get_item:fuel.id %}
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac19" value="{{ fg.ac19 }}" style="width:140px; padding:6px;" /></td>
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac20" value="{{ fg.ac20 }}" style="width:140px; padding:6px;" /></td>
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac21" value="{{ fg.ac21  }}" style="width:140px; padding:6px;" /></td>
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac22" value="{{ fg.ac22  }}" style="width:140px; padding:6px;" /></td>
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac23" value="{{ fg.ac23  }}" style="width:140px; padding:6px;" /></td>
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac24" value="{{ fg.ac24  }}" style="width:140px; padding:6px;" /></td>
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac25" value="{{ fg.ac25  }}" style="width:140px; padding:6px;" /></td>
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac26" value="{{ fg.ac26  }}" style="width:140px; padding:6px;" /></td>
+                  <td style="padding:10px;"><input type="text" name="fuel__{{ fuel.id }}__ac27" value="{{ fg.ac27  }}" style="width:140px; padding:6px;" /></td>
+                {% endwith %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px; margin-top:14px;">
+      <h3 style="margin:0 0 8px 0;">4) Margins</h3>
+      <div style="opacity:.75; margin-bottom:10px;">
+        Stored per fuel. Wholesale price remains calculated.
+      </div>
+
+      <div style="overflow:auto;">
+        <table class="table" style="width:100%; border-collapse:collapse; min-width:800px;">
+          <thead>
+            <tr style="background:#f4f6f8;">
+              <th style="text-align:left; padding:10px;">Fuel</th>
+              <th style="text-align:left; padding:10px;">Import Margin (ac36)</th>
+              <th style="text-align:left; padding:10px;">Gross Margin (ac38)</th>
+              <th style="text-align:left; padding:10px;">Retail Margin (ac42)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fuel in fuels %}
+              <tr style="border-top:1px solid #e6e8eb;">
+                <td style="padding:10px;">
+                  <b>{{ fuel.code }}</b> — {{ fuel.name }}
+                </td>
+                {% with fg=fuel_globals|get_item:fuel.id %}
+                  <td style="padding:10px;">
+                    <input type="text"
+                           name="fuel__{{ fuel.id }}__ac36"
+                           value="{{ fg.ac36  }}"
+                           style="width:140px; padding:6px;" />
+                  </td>
+                  <td style="padding:10px;">
+                    <input type="text"
+                           name="fuel__{{ fuel.id }}__ac38"
+                           value="{{ fg.ac38  }}"
+                           style="width:140px; padding:6px;" />
+                  </td>
+                  <td style="padding:10px;">
+                    <input type="text"
+                           name="fuel__{{ fuel.id }}__ac42"
+                           value="{{ fg.ac42  }}"
+                           style="width:140px; padding:6px;" />
+                  </td>
+                {% endwith %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:12px;">
+      <button class="btn btn-primary" type="submit">Save Globals</button>
+      <a class="btn btn-light" href="{% url 'er_pricing:system_admin_home' %}">Cancel</a>
+    </div>
+
+    <div style="opacity:.7; margin-top:10px; font-size:13px;">
+      Tip: numbers only (e.g. 1036.2494, 0.74). Blank means “leave as-is”.
+    </div>
+  </form>
+</div>
+{% endblock %}

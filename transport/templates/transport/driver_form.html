@@ -1,0 +1,75 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="form-shell">
+    <div class="page-head">
+      <div>
+        <h1 class="h1">{{ page_title }}</h1>
+        <p class="muted">Create a transport driver record for Fleet Management.</p>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors or form.errors %}
+        <div class="form-alert">
+          <div class="form-alert-title">Please correct the following:</div>
+          {% for field in form %}
+            {% for error in field.errors %}
+              <div>• {{ field.label }}: {{ error }}</div>
+            {% endfor %}
+          {% endfor %}
+          {% for error in form.non_field_errors %}
+            <div>• {{ error }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-section">
+          <div class="form-grid">
+            <div class="form-label">MERA User</div>
+            <div class="form-value">
+              {{ form.user }}
+              <div class="form-help">Select the driver from Active Directory users already available in the system.</div>
+            </div>
+            <div class="form-label">Phone Number</div>
+            <div class="form-value">
+              {{ form.phone_number }}
+            </div>
+
+            <div class="form-label">License Number</div>
+            <div class="form-value">
+              {{ form.license_number }}
+            </div>
+
+            <div class="form-label">Base Office</div>
+            <div class="form-value">
+              {{ form.base_destination }}
+              <div class="form-help">Choose the driver base office.</div>
+            </div>
+
+            <div class="form-label">Active</div>
+            <div class="form-value">
+              <label style="display:flex;align-items:center;gap:10px;">
+                {{ form.is_active }}
+                <span>Enable this driver</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success">Save Driver</button>
+          <a href="{% url 'transport:drivers' %}" class="btn btn-outline-secondary">Back to Drivers</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

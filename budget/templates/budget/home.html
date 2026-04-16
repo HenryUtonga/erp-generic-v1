@@ -1,0 +1,50 @@
+{% extends "core/base_internal.html" %}
+{% load static %}
+
+{% block title %}Budget Management | MERA MIS{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1 class="h1">Budget Management System</h1>
+    <p class="muted">
+      Department budgets, allocations and expenditure tracking
+    </p>
+  </div>
+</div>
+
+<div style="margin-top:30px;">
+
+  <div style="background:#fff;border-radius:8px;padding:30px;border:1px solid #e5e5e5;">
+    
+    <h2 style="margin-bottom:15px;">Budget Module</h2>
+
+    <p>
+      This module manages:
+    </p>
+
+    <ul>
+      <li>Strategic goals</li>
+      <li>MERA directorates and divisions</li>
+      <li>Department budgets</li>
+      <li>Budget lines (hardware, software, travel, etc)</li>
+      <li>Budget allocations</li>
+      <li>Budget expenditure</li>
+    </ul>
+
+    <p style="margin-top:20px;">
+      Budget deductions will occur after workflow approvals such as:
+    </p>
+
+    <ul>
+      <li>Travel approvals</li>
+      <li>Procurement approvals</li>
+      <li>Stores requisitions</li>
+    </ul>
+
+  </div>
+
+</div>
+
+{% endblock %}

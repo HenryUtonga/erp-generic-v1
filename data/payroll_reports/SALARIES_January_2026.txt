@@ -1,0 +1,88 @@
+UHL20260131MERA     NBM   01                                                            SAGE Premier Payroll          
+PAY0500020000000347299   050707000001010905849022            R NANDILIMBE                  00002633144420260131NMB January Salary                    
+PAY0500020141011586000   050707000001010905849032            L KATHYANGA                   00018959513620260131NMB January Salary                    
+PAY0107159100001361535   050707000001010905849042            M MWASE                       00025557581320260131NMB January Salary                    
+PAY0507071534114         050707000001010905849045            M YONA                        00032146933020260131NMB January Salary                    
+PAY0107159100000121239   050707000001010905849046            Z NG'OMA                      00042649240420260131NMB January Salary                    
+PAY050707376922          050707000001010905849048            A LISUWALI                    00011078489520260131NMB January Salary                    
+PAY0507070141041727600   050707000001010905849049            P MKANDAWIRE                  00012070882520260131NMB January Salary                    
+PAY1006500000023118262   050707000001010905849051            A GANIZA                      00014727152420260131NMB January Salary                    
+PAY0507070141048367300   050707000001010905849053            F GONDWE                      00021504354020260131NMB January Salary                    
+PAY050707671886          050707000001010905849055            D MWANGONDE                   00008425495820260131NMB January Salary                    
+PAY0107159100001462102   050707000001010905849055            D MWANGONDE                   00008425495820260131NMB January Salary                    
+PAY0507070141010084600   050707000001010905849056            R MGWADIRA                    00019273651020260131NMB January Salary                    
+PAY0100029100007185976   050707000001010905849057            H CHIWAULA                    00025293942320260131NMB January Salary                    
+PAY0107150140023814400   050707000001010905849062            C NUNDWE                      00014546401020260131NMB January Salary                    
+PAY0500020141045444100   050707000001010905849067            S MLUDI                       00025912328520260131NMB January Salary                    
+PAY0507070134143428400   050707000001010905849069            S PHIRI                       00011910528820260131NMB January Salary                    
+PAY0500020141015591600   050707000001010905849070            T MWAGOMBA                    00023688162820260131NMB January Salary                    
+PAY0507070141015598500   050707000001010905849073            K SIWINDA                     00018789013820260131NMB January Salary                    
+PAY0107159100003404312   050707000001010905849074            B KAIRA                       00022756689220260131NMB January Salary                    
+PAY0507070134143544800   050707000001010905849077            C LONGWE                      00012038154220260131NMB January Salary                    
+PAY0510090134152866200   050707000001010905849078            C NG'AMBI                     00015780141120260131NMB January Salary                    
+PAY0506080133045399100   050707000001010905849087            J KACHIGAMBA                  00006421495220260131NMB January Salary                    
+PAY0107159100000280280   050707000001010905849088            Y MALENGA                     00035338767020260131NMB January Salary                    
+PAY0107159100004399967   050707000001010905849089            F CHALIRA                     00011133595320260131NMB January Salary                    
+PAY0107150140531815400   050707000001010905849097            E MKWENDE                     00012077134320260131NMB January Salary                    
+PAY0101050121258843200   050707000001010905849099            Z. CHISENGA                   00016113852020260131NMB January Salary                    
+PAY0110210140007619500   050707000001010905849100            A MINOFU                      00019596323020260131NMB January Salary                    
+PAY0107159100006230838   050707000001010905849103            A KODO                        00013413610720260131NMB January Salary                    
+PAY0107150140059448300   050707000001010905849104            M CHAPO                       00012826485020260131NMB January Salary                    
+PAY0507071000898364      050707000001010905849108            B GWETSANI                    00005735729120260131NMB January Salary                    
+PAY0510091001769754      050707000001010905849110            Andrew Mpekasambo             00003829754920260131NMB January Salary                    
+PAY0500021002260022      050707000001010905849111            Noel Sutha                    00004365579920260131NMB January Salary                    
+PAY0107159100007343830   050707000001010905849114            Jacob Milanzi                 00021518354020260131NMB January Salary                    
+PAY0107159100001545431   050707000001010905849116            L Chapalapata                 00022236421220260131NMB January Salary                    
+PAY0506081716689         050707000001010905849117            C Phiri                       00008203980420260131NMB January Salary                    
+PAY0107159100005057016   050707000001010905849118            RODWIN SAKAZA                 00016388364020260131NMB January Salary                    
+PAY0001111005109937      050707000001010905849119            Immaunuel Kaluvi              00001306830520260131NMB January Salary                    
+PAY0100009100005057016   050707000001010905849120            John Jussah                   00003265814120260131NMB January Salary                    
+PAY10012511851541        050707000001010905849126            Fitina                        00037627962220260131NMB January Salary                    
+PAY0510091126067         050707000001010905849128            DORAH KAYIRA                  00012823407620260131NMB January Salary                    
+PAY1607039041793035012   050707000001010905849129            VITUMBIKO SAKALA              00016857551420260131NMB January Salary                    
+PAY0500021000009268      050707000001010905849133            MANDALA                       00017751611620260131NMB January Salary                    
+PAY0100009100002876520   050707000001010905849134            HENLY UTONGA                  00019258307420260131NMB January Salary                    
+PAY0100009100003281334   050707000001010905849135            JOYCE MALUPIYA                00013359694520260131NMB January Salary                    
+PAY0510098077238         050707000001010905849136            MPHULUPULU                    00020137849720260131NMB January Salary                    
+PAY0100009100005582390   050707000001010905849148            M CHITSULO                    00008856025520260131NMB January Salary                    
+PAY050608592994          050707000001010905849149            A JAILOSI                     00001534627720260131NMB January Salary                    
+PAY0001112860023         050707000001010905849152            B SAIDI                       00003187645220260131NMB January Salary                    
+PAY0500011006217156      050707000001010905849154            MELESHA                       00022078354020260131NMB January Salary                    
+PAY0110219100003251095   050707000001010905849155            SINGINI                       00018249635520260131NMB January Salary                    
+PAY0300065142675003      050707000001010905849156            CHIBWANA                      00018609021420260131NMB January Salary                    
+PAY0507071000529954      050707000001010905849157            KADUYA                        00005098120020260131NMB January Salary                    
+PAY0506081004719162      050707000001010905849158            WITTIKA                       00016178086620260131NMB January Salary                    
+PAY0107159100007539891   050707000001010905849159            GANIZANI                      00010861081620260131NMB January Salary                    
+PAY0507071006232481      050707000001010905849160            LIVUZA                        00003316554520260131NMB January Salary                    
+PAY0510091002483099      050707000001010905849161            MWESO                         00020787666720260131NMB January Salary                    
+PAY0506081631217         050707000001010905849162            MAKURU                        00013527852020260131NMB January Salary                    
+PAY050002402877          050707000001010905849163            NYIRONGO                      00010005919820260131NMB January Salary                    
+PAY0501032081978         050707000001010905849165            R Khumbanyiwa                 00014017985020260131NMB January Salary                    
+PAY0502041754076         050707000001010905849166            A Mtende                      00011889185320260131NMB January Salary                    
+PAY0501031874829         050707000001010905849168            G Chikabvumbwa                00017045238620260131NMB January Salary                    
+PAY0101059100003712785   050707000001010905849169            M Muula                       00019937874420260131NMB January Salary                    
+PAY0501031862995         050707000001010905849170            M Chisale                     00013630845520260131NMB January Salary                    
+PAY0507071170066         050707000001010905849171            S Bunaya                      00013821251720260131NMB January Salary                    
+PAY0505103786129         050707000001010905849172            G Chilenga                    00035440603020260131NMB January Salary                    
+PAY0000081000880384      050707000001010905849174            C Moya                        00016499685020260131NMB January Salary                    
+PAY1107021970000213813   050707000001010905849176            H. L Chikalipa                00001311734920260131NMB January Salary                    
+PAY1107021970100128767   050707000001010905849177            Patrick                       00002362066820260131NMB January Salary                    
+PAY0506081003272512      050707000001010905849178            Y Tchika                      00012967958620260131NMB January Salary                    
+PAY0507071001751251      050707000001010905849179            P Mwanza                      00032834314720260131NMB January Salary                    
+PAY0000081000173698      050707000001010905849181            Mandalasi                     00017113769420260131NMB January Salary                    
+PAY0502041364154         050707000001010905849182            Arthur Mulilenji              00003376988620260131NMB January Salary                    
+PAY050001852953          050707000001010905849183            P Kadewa                      00044953240420260131NMB January Salary                    
+PAY0500011017047         050707000001010905849184            Dad B. B Chinthambi           00054923367220260131NMB January Salary                    
+PAY0501031001210064      050707000001010905849185            Chembezi Mhone                00017269325520260131NMB January Salary                    
+PAY0507071006557868      050707000001010905849186            T Nyasulu                     00026578560020260131NMB January Salary                    
+PAY0107159100007414509   050707000001010905849187            Patrick                       00019894482520260131NMB January Salary                    
+PAY0500011000219114      050707000001010905849188            Agnes Ngwira                  00003417937920260131NMB January Salary                    
+PAY0110219100003848814   050707000001010905849189            E Gausi                       00019806313320260131NMB January Salary                    
+PAY0501033697142         050707000001010905849190            j maxwell                     00015985687120260131NMB January Salary                    
+PAY050707954659          050707000001010905849194            A Banda                       00012024079320260131NMB January Salary                    
+PAY0103069100004020534   050707000001010905849195            R Adani                       00003161763620260131NMB January Salary                    
+PAY0503061000399031      050707000001010905849196            D Thabwa                      00024207390020260131NMB January Salary                    
+PAY050103622858          050707000001010905849197            T Kathewera                   00038492541320260131NMB January Salary                    
+PAY050707100991895       050707000001010905849198            W Nakanga                     00014985740720260131NMB January Salary                    
+PAY10012514357378        050707000001010905849199            R Kunjawa                     00027829626520260131NMB January Salary                    
+UTL00014278259177000086                    

@@ -1,0 +1,213 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Hotel Master | Admin Assist{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="memo-wrapper">
+
+    <div class="page-head">
+      <div>
+        <h1 class="h1">Hotel Master</h1>
+        <p class="muted">Manage hotels, locations, prices, grade eligibility, and activation status.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'admin_assist:index' %}">Back to Admin Assist</a>
+      </div>
+    </div>
+
+    <div class="memo-table-card">
+      <div class="section-top">
+        <div>
+          <div class="card-title">Hotels</div>
+          <div class="section-note">Edit hotel name, location, and price directly in the table. Click Active or Inactive to change availability.</div>
+        </div>
+      </div>
+
+      {% if hotels %}
+        <div class="memo-table-wrap">
+          <table class="memo-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Hotel</th>
+                <th>Location</th>
+                <th>Price per Night</th>
+                <th>Bank Details</th>
+                <th>Allowed Grades</th>
+                <th>Save</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+
+{% for item in hotels %}
+<tr>
+  <td>
+    {{ forloop.counter }}
+    <form id="hotel-form-{{ item.id }}" method="post" action="{% url 'admin_assist:hotel_update' item.id %}" style="display:none;">
+      {% csrf_token %}
+    </form>
+  </td>
+
+  <td>
+    <input
+      type="text"
+      name="name"
+      value="{{ item.name }}"
+      class="field-input"
+      form="hotel-form-{{ item.id }}"
+    >
+  </td>
+
+  <td>
+    <select
+      name="district"
+      class="field-input"
+      form="hotel-form-{{ item.id }}"
+    >
+      {% for d in districts %}
+        <option value="{{ d.id }}" {% if item.district and item.district.id == d.id %}selected{% endif %}>
+          {{ d.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </td>
+
+<td>
+  <input
+    type="text"
+    name="price_per_night"
+    value="{{ item.price_per_night }}"
+    class="field-input"
+    form="hotel-form-{{ item.id }}"
+    placeholder="Price"
+  >
+</td>
+
+<td>
+  <div style="display:flex; flex-direction:column; gap:8px; min-width:220px;">
+    <input
+      type="text"
+      name="bank_name"
+      value="{{ item.bank_name }}"
+      class="field-input"
+      form="hotel-form-{{ item.id }}"
+      placeholder="Bank Name"
+    >
+
+    <input
+      type="text"
+      name="bank_account_name"
+      value="{{ item.bank_account_name }}"
+      class="field-input"
+      form="hotel-form-{{ item.id }}"
+      placeholder="Account Name"
+    >
+
+    <input
+      type="text"
+      name="bank_account_number"
+      value="{{ item.bank_account_number }}"
+      class="field-input"
+      form="hotel-form-{{ item.id }}"
+      placeholder="Account Number"
+    >
+
+    <input
+      type="text"
+      name="bank_sort_code"
+      value="{{ item.bank_sort_code }}"
+      class="field-input"
+      form="hotel-form-{{ item.id }}"
+      placeholder="Sort Code"
+    >
+  </div>
+</td>
+
+  <td>
+    <div class="grade-list">
+      {% for grade in grades %}
+        <label style="display:flex; align-items:center; gap:6px;">
+          <input
+            type="checkbox"
+            name="grades"
+            value="{{ grade }}"
+            form="hotel-form-{{ item.id }}"
+            {% for rule in item.grade_rules.all %}
+              {% if rule.grade == grade %}checked{% endif %}
+            {% endfor %}
+          >
+          <span>{{ grade }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  </td>
+
+  <td>
+    <div class="table-actions">
+      <button type="submit" class="save-btn btn btn-primary" form="hotel-form-{{ item.id }}">
+        Save
+      </button>
+    </div>
+  </td>
+
+  <td>
+    <form method="post" action="{% url 'admin_assist:hotel_toggle_active' item.id %}" class="inline-form">
+      {% csrf_token %}
+      <button type="submit" class="status-chip {% if item.is_active %}active{% else %}inactive{% endif %}" style="cursor:pointer;">
+        {% if item.is_active %}Active{% else %}Inactive{% endif %}
+      </button>
+    </form>
+  </td>
+</tr>
+{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty">No hotels have been loaded yet.</div>
+      {% endif %}
+    </div>
+
+<div style="margin-bottom:20px;">
+  <form method="post" action="{% url 'admin_assist:hotel_create' %}">
+    {% csrf_token %}
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+
+      <input type="text" name="name" placeholder="Hotel name" class="field-input" required>
+
+      <select name="district" class="field-input" required>
+        <option value="">Select District</option>
+        {% for d in districts %}
+          <option value="{{ d.id }}">{{ d.name }}</option>
+        {% endfor %}
+      </select>
+
+      <input type="text" name="price_per_night" placeholder="Price" class="field-input" required>
+      <input type="text" name="bank_name" placeholder="Bank Name" class="field-input">
+      <input type="text" name="bank_account_name" placeholder="Account Name" class="field-input">
+      <input type="text" name="bank_account_number" placeholder="Account Number" class="field-input">
+      <input type="text" name="bank_sort_code" placeholder="Sort Code" class="field-input">
+      <button type="submit" class="btn btn-primary">Add Hotel</button>
+    </div>
+
+    <!-- ✅ ADD THIS BLOCK HERE -->
+    <div style="margin-top:12px;">
+      <div style="font-weight:600; margin-bottom:8px;">Allowed Grades</div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        {% for grade in grades %}
+          <label style="display:flex; align-items:center; gap:6px;">
+            <input type="checkbox" name="grades" value="{{ grade }}">
+            <span>{{ grade }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+  </form>
+</div>
+  </div>
+</div>
+{% endblock %}

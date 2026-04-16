@@ -1,0 +1,91 @@
+sudo tee /opt/workflow/django/er_pricing/templates/er_pricing/buildup_inputs_all.html >/dev/null <<'EOF'
+{% extends "core/base_internal.html" %}
+{% load er_pricing_extras %}
+
+{% block title %}BuildUp Inputs | MERA MIS{% endblock %}
+
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="h1">BuildUp Inputs</h1>
+      <p class="muted">
+        Run #{{ run.id }}{% if run.run_date %} • {{ run.run_date }}{% endif %} —
+        AC19–AC27, AC36, AC40, AC42 (all fuels)
+      </p>
+    </div>
+
+    <div class="page-actions">
+      <a class="btn" href="{% url 'er_pricing:run_detail' run_id=run.id %}">Back to Run</a>
+    </div>
+  </div>
+
+  {% if messages %}
+    <div class="stack">
+      {% for m in messages %}
+        <div class="alert {{ m.tags }}">{{ m }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-title">Enter values (per fuel)</div>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div style="overflow:auto;">
+        <table class="table" style="min-width: 900px;">
+          <thead>
+            <tr>
+              <th style="width: 240px;">AC</th>
+              {% for fuel in fuels %}
+                <th style="text-align:center;">{{ fuel.code|upper }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for group_name, rows in groups %}
+              <tr class="row-section">
+                <td colspan="{{ fuels|length|add:1 }}">
+                  <strong>{{ group_name }}</strong>
+                </td>
+              </tr>
+
+              {% for field, label in rows %}
+                {% if field != "ac38" %}
+                  <tr>
+                    <td>
+                      <div style="font-weight: 600;">{{ label }}</div>
+                      <div class="muted" style="font-size: 12px;">Field: {{ field }}</div>
+                    </td>
+
+                    {% for fuel in fuels %}
+                      {% with code=fuel.code|upper %}
+                        <td>
+                          <input
+                            class="test"
+                            type="text"
+                            inputmode="decimal"
+                            pattern="^-?[0-9]*[.,]?[0-9]+$"
+                            name="{{ code }}__{{ field }}"
+                            value="{{ ui_rows|get_item:code|attr:field }}"
+                            placeholder="0.00"
+                          />
+                        </td>
+                      {% endwith %}
+                    {% endfor %}
+                  </tr>
+                {% endif %}
+              {% endfor %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions" style="margin-top: 12px;">
+        <button type="submit" class="btn btn-primary">Save and Close</button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

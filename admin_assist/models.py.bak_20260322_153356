@@ -1,0 +1,231 @@
+from django.db import models
+from django.conf import settings
+
+class District(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Hotel(models.Model):
+    name = models.CharField(max_length=255)
+    location = models.CharField(max_length=255)
+    district = models.ForeignKey(
+        District,
+        on_delete=models.PROTECT,
+        related_name="hotels",
+        null=True,
+        blank=True,
+    )
+    price_per_night = models.DecimalField(max_digits=12, decimal_places=2)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["location", "name"]
+        unique_together = ("name", "location")
+
+    def __str__(self):
+        return f"{self.name} - {self.location}"
+
+class HotelGrade(models.Model):
+    hotel = models.ForeignKey(
+        Hotel,
+        on_delete=models.CASCADE,
+        related_name="grade_rules",
+    )
+    grade = models.CharField(max_length=50)
+    authorized_level = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        ordering = ["grade", "hotel__location", "hotel__name"]
+        unique_together = ("hotel", "grade")
+
+    def __str__(self):
+        return f"{self.grade} - {self.hotel.name}"
+
+class EmployeeHotelPreference(models.Model):
+    CITY_CHOICES = [
+        ("BLANTYRE", "Blantyre"),
+        ("LILONGWE", "Lilongwe"),
+        ("MZUZU", "Mzuzu"),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="hotel_preferences",
+    )
+
+    city = models.CharField(max_length=20, choices=CITY_CHOICES)
+
+    preferred_hotel_1 = models.ForeignKey(
+        Hotel,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    preferred_hotel_2 = models.ForeignKey(
+        Hotel,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    preferred_hotel_3 = models.ForeignKey(
+        Hotel,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+
+    class Meta:
+        unique_together = ("user", "city")
+        ordering = ["user__username", "city"]
+
+    def __str__(self):
+        return f"{self.user} - {self.city}"
+
+
+class AdminHotelBooking(models.Model):
+    STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("BOOKED", "Booked"),
+        ("UNAVAILABLE", "Unavailable"),
+        ("REPLACED", "Replaced"),
+        ("CANCELLED", "Cancelled"),
+    ]
+
+    travel_request = models.ForeignKey(
+        "travel.TravelRequest",
+        on_delete=models.CASCADE,
+        related_name="admin_hotel_bookings",
+    )
+
+    traveller = models.ForeignKey(
+        "travel.TravelTraveller",
+        on_delete=models.CASCADE,
+        related_name="admin_hotel_bookings",
+    )
+
+    placeholder_hotel = models.ForeignKey(
+        Hotel,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+
+    booked_hotel = models.ForeignKey(
+        Hotel,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="booked_travel_lines",
+    )
+
+    price_per_night = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    number_of_nights = models.PositiveIntegerField(default=0)
+    total_cost = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+
+    booking_comment = models.TextField(blank=True, default="")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
+
+    booked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="admin_hotel_bookings_done",
+    )
+
+    booked_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["travel_request_id", "traveller_id", "id"]
+        unique_together = [("travel_request", "traveller")]
+
+    def __str__(self):
+        return f"{self.travel_request.reference} - {self.traveller.full_name}"
+
+# ============================
+# ATTENDANCE REGISTER
+# ============================
+
+class AttendanceRegister(models.Model):
+    STATUS_CHOICES = [
+        ("PENDING", "Pending"),
+        ("OPEN", "Open"),
+        ("COMPLETED", "Completed"),
+        ("NOT_REQUIRED", "Not Required"),
+    ]
+
+    travel_request = models.OneToOneField(
+        "travel.TravelRequest",
+        on_delete=models.CASCADE,
+        related_name="attendance_register",
+    )
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="PENDING")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    opened_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Attendance - {self.travel_request.reference}"
+
+
+class AttendanceRegisterLine(models.Model):
+    register = models.ForeignKey(
+        AttendanceRegister,
+        on_delete=models.CASCADE,
+        related_name="lines",
+    )
+
+    travel_traveller = models.ForeignKey(
+        "travel.TravelTraveller",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    internal_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+
+    full_name = models.CharField(max_length=255)
+    email = models.CharField(max_length=255, blank=True, default="")
+    grade = models.CharField(max_length=50, blank=True, default="")
+
+    is_external = models.BooleanField(default=False)
+
+    attended = models.BooleanField(default=False)
+    password_confirmed = models.BooleanField(default=False)
+
+    external_signature = models.ImageField(
+        upload_to="attendance/signatures/",
+        null=True,
+        blank=True
+    )
+    external_id_image = models.ImageField(
+        upload_to="attendance/ids/",
+        null=True,
+        blank=True
+    )
+
+    marked_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.full_name} - {self.register}"

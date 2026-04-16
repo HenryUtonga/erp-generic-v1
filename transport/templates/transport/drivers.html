@@ -1,0 +1,78 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Driver Management{% endblock %}
+
+{% block content %}
+
+<div class="page-head">
+  <div>
+    <h1 class="h1">Driver Management</h1>
+    <p class="muted">Manage MERA drivers and their assignments.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-solid" href="{% url 'transport:driver_create' %}">Create Driver</a>
+    <a class="btn btn-outline-secondary" href="{% url 'transport:home' %}">Back to Fleet Management</a>
+  </div>
+</div>
+
+<div class="memo-table-card">
+  <div class="card-title">Drivers</div>
+
+  {% if drivers %}
+  <div class="memo-table-wrap" style="margin-top:15px;">
+    <table class="memo-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Phone</th>
+          <th>License</th>
+          <th>Base</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in drivers %}
+        <tr>
+          <td>{{ forloop.counter }}</td>
+
+          <td>{{ d.full_name }}</td>
+
+          <td>{{ d.phone_number|default:"-" }}</td>
+
+          <td>{{ d.license_number|default:"-" }}</td>
+
+          <td>
+            {% if d.base_destination %}
+              <span class="tag base">{{ d.base_destination.name }}</span>
+            {% else %}
+              <span class="tag none">Not set</span>
+            {% endif %}
+          </td>
+
+          <td>
+            {% if d.is_active %}
+              <span class="tag base">Active</span>
+            {% else %}
+              <span class="tag none">Inactive</span>
+            {% endif %}
+          </td>
+
+          <td>
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'transport:driver_edit' d.id %}">
+              Edit
+            </a>
+          </td>
+
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty">No drivers configured yet.</div>
+  {% endif %}
+</div>
+
+{% endblock %}

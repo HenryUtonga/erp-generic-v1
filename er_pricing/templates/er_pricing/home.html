@@ -1,0 +1,45 @@
+{% extends "core/base.html" %}
+
+{% block title %}ER Pricing{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1100px; margin-top: 22px;">
+  <h1 style="margin:0 0 8px 0;">ER Pricing Module</h1>
+  <p style="opacity:.8; margin-top:0;">
+    Choose a task below.
+  </p>
+
+  <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:16px;">
+    <a class="btn btn-primary" href="{% url "er_pricing:run_list" %}">Runs / History</a>
+    <a class="btn btn-light" href="{% url "er_pricing:run_create" %}">+ New run</a>
+  </div>
+
+  <hr style="margin:18px 0; opacity:.25;">
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 6px 0;">Input & Build Price</h3>
+      <div style="opacity:.8;">Petrol / Gasoil / Kerosene (inside each run)</div>
+      <div style="margin-top:10px;">
+        <a href="{% url "er_pricing:run_list" %}">Open runs →</a>
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 6px 0;">Formulas</h3>
+      <div style="opacity:.8;">Viewer/editor (NOT Django admin)</div>
+      <div style="margin-top:10px; opacity:.6;">
+        Coming next
+      </div>
+    </div>
+
+    <div class="card" style="padding:14px;">
+      <h3 style="margin:0 0 6px 0;">System Admin</h3>
+      <div style="opacity:.8;">System admin stays here:</div>
+      <div style="margin-top:10px;">
+        <a href="/er-pricing/system-admin/">Open System Admin →</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

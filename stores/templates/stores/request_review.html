@@ -1,0 +1,204 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Stores Request | MERA MIS{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+  <h2 style="font-weight:700;">Stores Request</h2>
+  <p style="color:#6b7280;">Item: <strong>{{ req.item.name }}</strong></p>
+
+  <!-- WORKFLOW -->
+  <div style="
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border:1px solid #e5e7eb;
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:20px;
+    background:#fff;
+  ">
+    <div>
+      <div style="font-size:.8rem;color:#6b7280;">Status</div>
+      <div style="font-weight:700;">{{ req.get_status_display }}</div>
+    </div>
+
+    <div>
+      <div style="font-size:.8rem;color:#6b7280;">Current Holder</div>
+      <div style="font-weight:700;">
+        {% if req.current_holder %}
+          {{ req.current_holder.get_full_name|default:req.current_holder.username }}
+        {% elif req.current_group %}
+          {{ req.current_group.name }}
+        {% else %}
+          —
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- DETAILS -->
+  <div style="
+    border:1px solid #e5e7eb;
+    border-radius:10px;
+    padding:20px;
+    background:#fff;
+    margin-bottom:20px;
+  ">
+    <p><strong>Requester:</strong> {{ req.requester.get_full_name|default:req.requester.username }}</p>
+    <p><strong>Category:</strong> {{ req.item.category.name|default:"—" }}</p>
+    <p><strong>Quantity Requested:</strong> {{ req.quantity_requested }}</p>
+    <p><strong>Purpose:</strong> {{ req.purpose|default:"—" }}</p>
+    <p><strong>Created:</strong> {{ req.created_at|date:"d M Y H:i" }}</p>
+  </div>
+
+{% if is_current_holder %}
+
+    <!-- APPROVER ACTIONS -->
+    {% if req.status == "SUBMITTED" %}
+    <div style="
+      border:1px solid #e5e7eb;
+      border-radius:10px;
+      padding:20px;
+      background:#fff;
+      margin-bottom:20px;
+    ">
+      <h4 style="margin-bottom:12px;">Approval</h4>
+
+      <form method="post">
+        {% csrf_token %}
+
+        <div style="display:flex; gap:10px;">
+          <button type="submit" name="action" value="approve" style="
+            background:#16a34a;
+            color:white;
+            border:none;
+            padding:10px 16px;
+            border-radius:8px;
+            font-weight:600;
+          ">
+            Approve
+          </button>
+
+          <button type="submit" name="action" value="reject" style="
+            background:#dc2626;
+            color:white;
+            border:none;
+            padding:10px 16px;
+            border-radius:8px;
+            font-weight:600;
+          ">
+            Reject
+          </button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+
+    <!-- STORES MANAGER ACTION -->
+    {% if req.status == "APPROVED" and is_stores_manager %}
+    <div style="
+      border:1px solid #e5e7eb;
+      border-radius:10px;
+      padding:20px;
+      background:#fff;
+      margin-bottom:20px;
+    ">
+      <h4 style="margin-bottom:12px;">Stores Action</h4>
+
+      <a href="{% url 'stores:ready_for_pickup' req.id %}" style="
+        display:inline-block;
+        background:#2563eb;
+        color:white;
+        padding:10px 16px;
+        border-radius:8px;
+        text-decoration:none;
+        font-weight:600;
+      ">
+        Mark Ready for Pickup
+      </a>
+    </div>
+    {% endif %}
+
+  {% endif %}
+
+<!-- CONFIRM COLLECTION -->
+{% if req.status == "READY_FOR_PICKUP" and is_stores_manager %}
+<div style="
+  border:1px solid #e5e7eb;
+  border-radius:10px;
+  padding:20px;
+  background:#fff;
+  margin-bottom:20px;
+">
+  <h4 style="margin-bottom:12px;">Confirm Collection</h4>
+
+  <p style="margin-bottom:10px; color:#6b7280;">
+    Ask the requester to enter their domain password to confirm collection.
+  </p>
+
+  <form method="post" action="{% url 'stores:confirm_collection' req.id %}">
+    {% csrf_token %}
+
+    <input type="password" name="requester_password" placeholder="Requester password" required
+      style="
+        width:100%;
+        padding:10px;
+        border:1px solid #d1d5db;
+        border-radius:8px;
+        margin-bottom:12px;
+      "
+    />
+
+    <button type="submit" style="
+      background:#16a34a;
+      color:white;
+      border:none;
+      padding:10px 16px;
+      border-radius:8px;
+      font-weight:600;
+    ">
+      Confirm Collection
+    </button>
+  </form>
+</div>
+{% endif %}
+
+  <!-- AUDIT -->
+  <div style="
+    border:1px solid #e5e7eb;
+    border-radius:10px;
+    padding:20px;
+    background:#fff;
+  ">
+    <h4 style="margin-bottom:12px;">Audit Trail</h4>
+
+    {% if actions %}
+    <table style="width:100%; border-collapse:collapse;">
+      <thead>
+        <tr>
+          <th style="text-align:left;">Date</th>
+          <th style="text-align:left;">Action</th>
+          <th style="text-align:left;">By</th>
+          <th style="text-align:left;">Comment</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in actions %}
+        <tr>
+          <td>{{ a.created_at|date:"d M Y H:i" }}</td>
+          <td>{{ a.get_action_display }}</td>
+          <td>{{ a.action_by.get_full_name|default:a.action_by.username }}</td>
+          <td>{{ a.comment|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p>No actions yet.</p>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

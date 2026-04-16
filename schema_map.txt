@@ -1,0 +1,216 @@
+MERA MIS - DJANGO MODEL FIELD MAP
+
+
+[admin.LogEntry]  table=django_admin_log
+  - id                           col=id                 type=AutoField        null=False blank=True unique=True pk=True
+  - action_time                  col=action_time        type=DateTimeField    null=False blank=False unique=False pk=False
+  - user                         col=user_id            type=ForeignKey       null=False blank=False unique=False pk=False -> auth.User
+  - content_type                 col=content_type_id    type=ForeignKey       null=True blank=True unique=False pk=False -> contenttypes.ContentType
+  - object_id                    col=object_id          type=TextField        null=True blank=True unique=False pk=False
+  - object_repr                  col=object_repr        type=CharField        null=False blank=False unique=False pk=False
+  - action_flag                  col=action_flag        type=PositiveSmallIntegerField null=False blank=False unique=False pk=False
+  - change_message               col=change_message     type=TextField        null=False blank=True unique=False pk=False
+
+[auth.Group]  table=auth_group
+  - id                           col=id                 type=AutoField        null=False blank=True unique=True pk=True
+  - name                         col=name               type=CharField        null=False blank=False unique=True pk=False
+
+[auth.Permission]  table=auth_permission
+  - id                           col=id                 type=AutoField        null=False blank=True unique=True pk=True
+  - name                         col=name               type=CharField        null=False blank=False unique=False pk=False
+  - content_type                 col=content_type_id    type=ForeignKey       null=False blank=False unique=False pk=False -> contenttypes.ContentType
+  - codename                     col=codename           type=CharField        null=False blank=False unique=False pk=False
+
+[auth.User]  table=auth_user
+  - id                           col=id                 type=AutoField        null=False blank=True unique=True pk=True
+  - password                     col=password           type=CharField        null=False blank=False unique=False pk=False
+  - last_login                   col=last_login         type=DateTimeField    null=True blank=True unique=False pk=False
+  - is_superuser                 col=is_superuser       type=BooleanField     null=False blank=False unique=False pk=False
+  - username                     col=username           type=CharField        null=False blank=False unique=True pk=False
+  - first_name                   col=first_name         type=CharField        null=False blank=True unique=False pk=False
+  - last_name                    col=last_name          type=CharField        null=False blank=True unique=False pk=False
+  - email                        col=email              type=CharField        null=False blank=True unique=False pk=False
+  - is_staff                     col=is_staff           type=BooleanField     null=False blank=False unique=False pk=False
+  - is_active                    col=is_active          type=BooleanField     null=False blank=False unique=False pk=False
+  - date_joined                  col=date_joined        type=DateTimeField    null=False blank=False unique=False pk=False
+
+[contenttypes.ContentType]  table=django_content_type
+  - id                           col=id                 type=AutoField        null=False blank=True unique=True pk=True
+  - app_label                    col=app_label          type=CharField        null=False blank=False unique=False pk=False
+  - model                        col=model              type=CharField        null=False blank=False unique=False pk=False
+
+[er_pricing.BuildUpUserInput]  table=er_pricing_buildupuserinput
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - run                          col=run_id             type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.PricingRun
+  - fuel                         col=fuel_id            type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.FuelProduct
+  - ac19                         col=ac19               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac20                         col=ac20               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac21                         col=ac21               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac22                         col=ac22               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac23                         col=ac23               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac24                         col=ac24               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac25                         col=ac25               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac26                         col=ac26               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac27                         col=ac27               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac36                         col=ac36               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac38                         col=ac38               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac39                         col=ac39               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac40                         col=ac40               type=DecimalField     null=False blank=False unique=False pk=False
+  - ac42                         col=ac42               type=DecimalField     null=False blank=False unique=False pk=False
+  - created_at                   col=created_at         type=DateTimeField    null=False blank=True unique=False pk=False
+  - updated_at                   col=updated_at         type=DateTimeField    null=False blank=True unique=False pk=False
+
+[er_pricing.ExcelFormula]  table=er_pricing_excelformula
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - workbook_tag                 col=workbook_tag       type=CharField        null=False blank=False unique=False pk=False
+  - sheet_name                   col=sheet_name         type=CharField        null=False blank=False unique=False pk=False
+  - cell                         col=cell               type=CharField        null=False blank=False unique=False pk=False
+  - row_label                    col=row_label          type=CharField        null=False blank=True unique=False pk=False
+  - col_label                    col=col_label          type=CharField        null=False blank=True unique=False pk=False
+  - excel_column                 col=excel_column       type=CharField        null=False blank=True unique=False pk=False
+  - formula                      col=formula            type=TextField        null=False blank=False unique=False pk=False
+  - created_at                   col=created_at         type=DateTimeField    null=False blank=True unique=False pk=False
+
+[er_pricing.FuelProduct]  table=er_pricing_fuelproduct
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - code                         col=code               type=CharField        null=False blank=False unique=True pk=False
+  - name                         col=name               type=CharField        null=False blank=False unique=False pk=False
+  - default_density              col=default_density    type=DecimalField     null=False blank=False unique=False pk=False
+
+[er_pricing.FuelWeightedResult]  table=er_pricing_fuelweightedresult
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - run                          col=run_id             type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.PricingRun
+  - fuel                         col=fuel_id            type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.FuelProduct
+  - wiblc_tpl                    col=wiblc_tpl          type=DecimalField     null=False blank=False unique=False pk=False
+  - diblc_tpl                    col=diblc_tpl          type=DecimalField     null=False blank=False unique=False pk=False
+  - change_tpl                   col=change_tpl         type=DecimalField     null=False blank=False unique=False pk=False
+  - pct_change                   col=pct_change         type=DecimalField     null=False blank=False unique=False pk=False
+  - trigger_5pct                 col=trigger_5pct       type=BooleanField     null=False blank=False unique=False pk=False
+
+[er_pricing.Port]  table=er_pricing_port
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - name                         col=name               type=CharField        null=False blank=False unique=True pk=False
+
+[er_pricing.PriceBuildUpResult]  table=er_pricing_pricebuildupresult
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - run                          col=run_id             type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.PricingRun
+  - fuel                         col=fuel_id            type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.FuelProduct
+  - wiblc_tpl                    col=wiblc_tpl          type=DecimalField     null=False blank=False unique=False pk=False
+  - diblc_tpl                    col=diblc_tpl          type=DecimalField     null=False blank=False unique=False pk=False
+  - energy_reg_levy_tpl          col=energy_reg_levy_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - road_levy_pct                col=road_levy_pct      type=DecimalField     null=False blank=False unique=False pk=False
+  - road_levy_tpl                col=road_levy_tpl      type=DecimalField     null=False blank=False unique=False pk=False
+  - mbs_cess_tpl                 col=mbs_cess_tpl       type=DecimalField     null=False blank=False unique=False pk=False
+  - rural_electrification_levy_tpl col=rural_electrification_levy_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - storage_levy_tpl             col=storage_levy_tpl   type=DecimalField     null=False blank=False unique=False pk=False
+  - iblc_loss_recovery_tpl       col=iblc_loss_recovery_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - psf_fund_tpl                 col=psf_fund_tpl       type=DecimalField     null=False blank=False unique=False pk=False
+  - duty_tpl                     col=duty_tpl           type=DecimalField     null=False blank=False unique=False pk=False
+  - excise_duty_tpl              col=excise_duty_tpl    type=DecimalField     null=False blank=False unique=False pk=False
+  - import_margin_tpl            col=import_margin_tpl  type=DecimalField     null=False blank=False unique=False pk=False
+  - distribution_margin_tpl      col=distribution_margin_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - gross_margin_tpl             col=gross_margin_tpl   type=DecimalField     null=False blank=False unique=False pk=False
+  - retail_margin_tpl            col=retail_margin_tpl  type=DecimalField     null=False blank=False unique=False pk=False
+  - pump_price_tpl               col=pump_price_tpl     type=DecimalField     null=False blank=False unique=False pk=False
+  - pump_price_mwk_l             col=pump_price_mwk_l   type=DecimalField     null=False blank=False unique=False pk=False
+  - pump_price_mwk_l_rounded10   col=pump_price_mwk_l_rounded10 type=DecimalField     null=False blank=False unique=False pk=False
+  - deemed_pump_price_mwk_l      col=deemed_pump_price_mwk_l type=DecimalField     null=False blank=False unique=False pk=False
+  - pct_change_pump              col=pct_change_pump    type=DecimalField     null=False blank=False unique=False pk=False
+  - duty_free_price_tpl          col=duty_free_price_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - duty_paid_price_tpl          col=duty_paid_price_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - importers_price_tpl          col=importers_price_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - wholesale_price_tpl          col=wholesale_price_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - kwacha_per_litre             col=kwacha_per_litre   type=DecimalField     null=False blank=False unique=False pk=False
+
+[er_pricing.PricingRun]  table=er_pricing_pricingrun
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - run_date                     col=run_date           type=DateField        null=False blank=False unique=False pk=False
+  - created_by                   col=created_by_id      type=ForeignKey       null=False blank=False unique=False pk=False -> auth.User
+  - status                       col=status             type=CharField        null=False blank=False unique=False pk=False
+  - notes                        col=notes              type=TextField        null=False blank=True unique=False pk=False
+  - created_at                   col=created_at         type=DateTimeField    null=False blank=True unique=False pk=False
+
+[er_pricing.PricingRunReview]  table=er_pricing_pricingrunreview
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - run                          col=run_id             type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.PricingRun
+  - action                       col=action             type=CharField        null=False blank=False unique=False pk=False
+  - comment                      col=comment            type=TextField        null=False blank=True unique=False pk=False
+  - performed_by                 col=performed_by_id    type=ForeignKey       null=False blank=False unique=False pk=False -> auth.User
+  - performed_at                 col=performed_at       type=DateTimeField    null=False blank=True unique=False pk=False
+
+[er_pricing.Route]  table=er_pricing_route
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - fuel                         col=fuel_id            type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.FuelProduct
+  - supplier                     col=supplier_id        type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.Supplier
+  - port                         col=port_id            type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.Port
+  - subport                      col=subport_id         type=ForeignKey       null=True blank=True unique=False pk=False -> er_pricing.SubPort
+  - excel_column                 col=excel_column       type=CharField        null=False blank=True unique=False pk=False
+  - route_name                   col=route_name         type=CharField        null=False blank=False unique=False pk=False
+  - transport_mode               col=transport_mode     type=CharField        null=False blank=True unique=False pk=False
+  - active                       col=active             type=BooleanField     null=False blank=False unique=False pk=False
+
+[er_pricing.RoutePricingInput]  table=er_pricing_routepricinginput
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - run                          col=run_id             type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.PricingRun
+  - fuel                         col=fuel_id            type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.FuelProduct
+  - route                        col=route_id           type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.Route
+  - ex_tank_margin_usd_mt        col=ex_tank_margin_usd_mt type=DecimalField     null=False blank=False unique=False pk=False
+  - platts_fob_usd_mt            col=platts_fob_usd_mt  type=DecimalField     null=False blank=False unique=False pk=False
+  - usd_mwk_rate                 col=usd_mwk_rate       type=DecimalField     null=False blank=False unique=False pk=False
+  - finance_factor               col=finance_factor     type=DecimalField     null=False blank=False unique=False pk=False
+  - density                      col=density            type=DecimalField     null=True blank=True unique=False pk=False
+  - rail_loss_pct                col=rail_loss_pct      type=DecimalField     null=False blank=False unique=False pk=False
+  - storage_loss_pct             col=storage_loss_pct   type=DecimalField     null=False blank=False unique=False pk=False
+  - road_loss_pct                col=road_loss_pct      type=DecimalField     null=False blank=False unique=False pk=False
+  - handling_usd_m3              col=handling_usd_m3    type=DecimalField     null=False blank=False unique=False pk=False
+  - clearing_handling_tpl        col=clearing_handling_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - rail_usd_tonne               col=rail_usd_tonne     type=DecimalField     null=False blank=False unique=False pk=False
+  - railage_chil_chpk_tpl        col=railage_chil_chpk_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - railage_bt_ll_mk_tonne       col=railage_bt_ll_mk_tonne type=DecimalField     null=False blank=False unique=False pk=False
+  - road_forex_usd_m3            col=road_forex_usd_m3  type=DecimalField     null=False blank=False unique=False pk=False
+  - road_tpl                     col=road_tpl           type=DecimalField     null=False blank=False unique=False pk=False
+  - duty_tpl                     col=duty_tpl           type=DecimalField     null=False blank=False unique=False pk=False
+  - excise_duty_tpl              col=excise_duty_tpl    type=DecimalField     null=False blank=False unique=False pk=False
+  - route_share_pct              col=route_share_pct    type=DecimalField     null=False blank=False unique=False pk=False
+  - deemed_iblc_tpl              col=deemed_iblc_tpl    type=DecimalField     null=False blank=False unique=False pk=False
+  - s23_tpl                      col=s23_tpl            type=DecimalField     null=True blank=True unique=False pk=False
+  - s24_usd_tonne                col=s24_usd_tonne      type=DecimalField     null=True blank=True unique=False pk=False
+  - aa30_usd_m3                  col=aa30_usd_m3        type=DecimalField     null=True blank=True unique=False pk=False
+  - aa41_tpl                     col=aa41_tpl           type=DecimalField     null=True blank=True unique=False pk=False
+  - aa42_tpl                     col=aa42_tpl           type=DecimalField     null=True blank=True unique=False pk=False
+  - z28_pct                      col=z28_pct            type=DecimalField     null=True blank=True unique=False pk=False
+
+[er_pricing.RoutePricingResult]  table=er_pricing_routepricingresult
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - run                          col=run_id             type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.PricingRun
+  - fuel                         col=fuel_id            type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.FuelProduct
+  - route                        col=route_id           type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.Route
+  - fob_port_usd_mt              col=fob_port_usd_mt    type=DecimalField     null=False blank=False unique=False pk=False
+  - fob_tpl                      col=fob_tpl            type=DecimalField     null=False blank=False unique=False pk=False
+  - storage_loss_tpl             col=storage_loss_tpl   type=DecimalField     null=False blank=False unique=False pk=False
+  - handling_tpl                 col=handling_tpl       type=DecimalField     null=False blank=False unique=False pk=False
+  - rail_tpl                     col=rail_tpl           type=DecimalField     null=False blank=False unique=False pk=False
+  - rail_loss_tpl                col=rail_loss_tpl      type=DecimalField     null=False blank=False unique=False pk=False
+  - rail_storage_loss_tpl        col=rail_storage_loss_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - railage_bt_ll_tpl            col=railage_bt_ll_tpl  type=DecimalField     null=False blank=False unique=False pk=False
+  - broker_commission_tpl        col=broker_commission_tpl type=DecimalField     null=False blank=False unique=False pk=False
+  - git_ins_tpl                  col=git_ins_tpl        type=DecimalField     null=False blank=False unique=False pk=False
+  - road_loss_tpl                col=road_loss_tpl      type=DecimalField     null=False blank=False unique=False pk=False
+  - iblc_llw_tpl                 col=iblc_llw_tpl       type=DecimalField     null=False blank=False unique=False pk=False
+  - psf_revenue_tpl              col=psf_revenue_tpl    type=DecimalField     null=False blank=False unique=False pk=False
+  - pct_change                   col=pct_change         type=DecimalField     null=False blank=False unique=False pk=False
+
+[er_pricing.SubPort]  table=er_pricing_subport
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - port                         col=port_id            type=ForeignKey       null=False blank=False unique=False pk=False -> er_pricing.Port
+  - name                         col=name               type=CharField        null=False blank=False unique=False pk=False
+
+[er_pricing.Supplier]  table=er_pricing_supplier
+  - id                           col=id                 type=BigAutoField     null=False blank=True unique=True pk=True
+  - name                         col=name               type=CharField        null=False blank=False unique=True pk=False
+  - active                       col=active             type=BooleanField     null=False blank=False unique=False pk=False
+
+[sessions.Session]  table=django_session
+  - session_key                  col=session_key        type=CharField        null=False blank=False unique=True pk=True
+  - session_data                 col=session_data       type=TextField        null=False blank=False unique=False pk=False
+  - expire_date                  col=expire_date        type=DateTimeField    null=False blank=False unique=False pk=False

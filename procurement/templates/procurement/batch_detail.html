@@ -1,0 +1,265 @@
+{% extends "core/base_internal.html" %}
+{% load humanize %}
+
+{% block title %}{{ batch.reference }} | Procurement | MERA MIS{% endblock %}
+
+{% block content %}
+<style>
+  .batch-hero{
+    background:#ffffff;
+    border-radius:18px;
+    padding:22px 24px;
+    box-shadow:0 1px 2px rgba(16,24,40,.06);
+    margin-bottom:18px;
+  }
+  .batch-ref{
+    font-size:30px;
+    font-weight:800;
+    line-height:1.1;
+    margin:0 0 6px 0;
+    color:#163126;
+  }
+  .batch-sub{
+    color:#667085;
+    margin:0;
+  }
+  .status-pill{
+    display:inline-block;
+    padding:6px 12px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.02em;
+    margin-top:12px;
+  }
+  .status-open{
+    background:#ecfdf3;
+    color:#027a48;
+    border:1px solid #abefc6;
+  }
+  .status-processed{
+    background:#eff8ff;
+    color:#175cd3;
+    border:1px solid #b2ddff;
+  }
+  .stats-grid{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:14px;
+    margin-bottom:18px;
+  }
+  .stat-card{
+    background:#ffffff;
+    border-radius:18px;
+    padding:18px 20px;
+    box-shadow:0 1px 2px rgba(16,24,40,.06);
+  }
+  .stat-label{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:#667085;
+    margin-bottom:8px;
+    font-weight:700;
+  }
+  .stat-value{
+    font-size:28px;
+    font-weight:800;
+    color:#101828;
+    line-height:1.1;
+  }
+  .stat-sub{
+    margin-top:8px;
+    color:#667085;
+    font-size:13px;
+  }
+  .hotel-block{
+    background:#ffffff;
+    border-radius:18px;
+    padding:18px 20px;
+    box-shadow:0 1px 2px rgba(16,24,40,.06);
+    margin-bottom:14px;
+  }
+  .hotel-head{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    align-items:flex-start;
+    margin-bottom:12px;
+  }
+  .hotel-name{
+    font-size:22px;
+    font-weight:800;
+    color:#163126;
+    margin:0;
+  }
+  .hotel-total{
+    text-align:right;
+  }
+  .hotel-total .label{
+    font-size:12px;
+    text-transform:uppercase;
+    color:#667085;
+    font-weight:700;
+    letter-spacing:.04em;
+  }
+  .hotel-total .value{
+    font-size:24px;
+    font-weight:800;
+    color:#101828;
+  }
+  .mini-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:12px;
+    margin-bottom:12px;
+  }
+  .mini-box{
+    background:#f8fafc;
+    border:1px solid #eaecf0;
+    border-radius:14px;
+    padding:12px 14px;
+  }
+  .mini-box .k{
+    font-size:11px;
+    text-transform:uppercase;
+    color:#667085;
+    font-weight:700;
+    letter-spacing:.04em;
+    margin-bottom:6px;
+  }
+  .mini-box .v{
+    font-size:18px;
+    font-weight:800;
+    color:#101828;
+  }
+  .travel-ref-box{
+    background:#f8fafc;
+    border:1px solid #eaecf0;
+    border-radius:14px;
+    padding:14px;
+  }
+  .travel-ref-title{
+    font-size:12px;
+    text-transform:uppercase;
+    color:#667085;
+    font-weight:700;
+    letter-spacing:.04em;
+    margin-bottom:8px;
+  }
+  .action-bar{
+    margin:16px 0 20px 0;
+  }
+  .btn-strong{
+    display:inline-block;
+    background:#1570ef;
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:12px 18px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .btn-strong:hover{
+    opacity:.95;
+  }
+  @media (max-width: 1100px){
+    .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    .mini-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+  @media (max-width: 700px){
+    .stats-grid{grid-template-columns:1fr;}
+    .mini-grid{grid-template-columns:1fr;}
+    .hotel-head{flex-direction:column;}
+    .hotel-total{text-align:left;}
+  }
+</style>
+
+<div class="batch-hero">
+  <div class="batch-ref">{{ batch.reference }}</div>
+  <p class="batch-sub">Procurement batch prepared from booked hotel lines for LPO processing.</p>
+
+  {% if batch.status == "OPEN" %}
+    <span class="status-pill status-open">{{ batch.get_status_display }}</span>
+  {% else %}
+    <span class="status-pill status-processed">{{ batch.get_status_display }}</span>
+  {% endif %}
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Amount</div>
+    <div class="stat-value">{{ batch.total_amount|intcomma }}</div>
+    <div class="stat-sub">Combined value of all grouped hotel items</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Hotels</div>
+    <div class="stat-value">{{ items|length }}</div>
+    <div class="stat-sub">Distinct hotel groups in this batch</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Created</div>
+    <div class="stat-value" style="font-size:20px;">{{ batch.created_at|date:"d M Y" }}</div>
+    <div class="stat-sub">By {{ batch.created_by|default:"—" }}</div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-label">Processed</div>
+    <div class="stat-value" style="font-size:20px;">
+      {% if batch.processed_at %}{{ batch.processed_at|date:"d M Y" }}{% else %}—{% endif %}
+    </div>
+    <div class="stat-sub">By {{ batch.processed_by|default:"—" }}</div>
+  </div>
+</div>
+
+{% if batch.status == "OPEN" %}
+<div class="action-bar">
+  <form method="post" action="{% url 'procurement:mark_processed' batch.id %}">
+    {% csrf_token %}
+    <button class="btn-strong">Mark Batch as Processed</button>
+  </form>
+</div>
+{% endif %}
+
+{% if items %}
+  {% for item in items %}
+    <div class="hotel-block">
+      <div class="hotel-head">
+        <div>
+          <h2 class="hotel-name">{{ item.hotel_name }}</h2>
+        </div>
+        <div class="hotel-total">
+          <div class="label">Hotel Total</div>
+          <div class="value">{{ item.total_amount|intcomma }}</div>
+        </div>
+      </div>
+
+      <div class="mini-grid">
+        <div class="mini-box">
+          <div class="k">Number of People</div>
+          <div class="v">{{ item.number_of_people }}</div>
+        </div>
+        <div class="mini-box">
+          <div class="k">Total Nights</div>
+          <div class="v">{{ item.total_nights }}</div>
+        </div>
+        <div class="mini-box">
+          <div class="k">Batch Status</div>
+          <div class="v" style="font-size:16px;">{{ batch.get_status_display }}</div>
+        </div>
+      </div>
+
+      <div class="travel-ref-box">
+        <div class="travel-ref-title">Travel References</div>
+        <div>{{ item.travel_references|default:"—" }}</div>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <div class="card">
+    <div class="empty">No items found in this batch.</div>
+  </div>
+{% endif %}
+{% endblock %}

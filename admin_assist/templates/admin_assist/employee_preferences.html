@@ -1,0 +1,87 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Employee Hotel Preferences | Admin Assist{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="memo-wrapper">
+
+    <div class="page-head">
+      <div>
+        <h1 class="h1">Employee Hotel Preferences</h1>
+        <p class="muted">Assign top 3 preferred hotels for Blantyre, Lilongwe, and Mzuzu separately.</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'admin_assist:index' %}">Back to Admin Assist</a>
+      </div>
+    </div>
+    {% for section in sections %}
+      <div class="memo-table-card">
+        <div class="card-title">{{ section.label }} Preferences</div>
+        <div class="memo-table-wrap">
+          <table class="memo-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Employee</th>
+                <th>Grade</th>
+                <th>Preferred Hotel 1</th>
+                <th>Preferred Hotel 2</th>
+                <th>Preferred Hotel 3</th>
+                <th>Save</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in section.rows %}
+              <tr>
+                <td>{{ forloop.counter }}</td>
+                <td>{{ item.user.get_full_name|default:item.user.username }}</td>
+                <td>{{ item.employee_grade|default:"Not Set" }}</td>
+                <td>
+                  <form id="pref-form-{{ item.id }}" method="post" action="{% url 'admin_assist:employee_preferences_update' item.id %}">
+                    {% csrf_token %}
+                  </form>
+                  <select name="hotel_1" class="field-input" style="min-width:220px; width:220px;" form="pref-form-{{ item.id }}">
+                    <option value="">-- Select --</option>
+                    {% for h in item.allowed_hotels %}
+                      <option value="{{ h.id }}" {% if item.preferred_hotel_1 and item.preferred_hotel_1.id == h.id %}selected{% endif %}>
+                        {{ h.name }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <select name="hotel_2" class="field-input" style="min-width:220px; width:220px;" form="pref-form-{{ item.id }}">
+                    <option value="">-- Select --</option>
+                    {% for h in item.allowed_hotels %}
+                      <option value="{{ h.id }}" {% if item.preferred_hotel_2 and item.preferred_hotel_2.id == h.id %}selected{% endif %}>
+                        {{ h.name }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <select name="hotel_3" class="field-input" style="min-width:220px; width:220px;" form="pref-form-{{ item.id }}">
+                    <option value="">-- Select --</option>
+                    {% for h in item.allowed_hotels %}
+                      <option value="{{ h.id }}" {% if item.preferred_hotel_3 and item.preferred_hotel_3.id == h.id %}selected{% endif %}>
+                        {{ h.name }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td>
+                  <button type="submit" class="btn btn-primary" form="pref-form-{{ item.id }}">Save</button>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endfor %}
+
+  </div>
+</div>
+{% endblock %}

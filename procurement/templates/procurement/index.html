@@ -1,0 +1,308 @@
+{% extends "core/base_internal.html" %}
+{% load humanize %}
+
+{% block title %}Procurement | MERA MIS{% endblock %}
+
+{% block content %}
+<style>
+  .page-hero{
+    background:#ffffff;
+    border-radius:18px;
+    padding:22px 24px;
+    box-shadow:0 1px 2px rgba(16,24,40,.06);
+    margin-bottom:18px;
+  }
+  .page-title{
+    font-size:30px;
+    font-weight:800;
+    line-height:1.1;
+    margin:0 0 6px 0;
+    color:#163126;
+  }
+  .page-sub{
+    color:#667085;
+    margin:0;
+  }
+  .summary-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:14px;
+    margin-bottom:18px;
+  }
+  .summary-card{
+    background:#ffffff;
+    border-radius:18px;
+    padding:18px 20px;
+    box-shadow:0 1px 2px rgba(16,24,40,.06);
+  }
+  .summary-label{
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:#667085;
+    margin-bottom:8px;
+    font-weight:700;
+  }
+  .summary-value{
+    font-size:28px;
+    font-weight:800;
+    color:#101828;
+    line-height:1.1;
+  }
+  .summary-sub{
+    margin-top:8px;
+    color:#667085;
+    font-size:13px;
+  }
+  .section-card{
+    background:#ffffff;
+    border-radius:18px;
+    padding:18px 20px;
+    box-shadow:0 1px 2px rgba(16,24,40,.06);
+    margin-bottom:18px;
+  }
+  .section-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .section-title{
+    font-size:20px;
+    font-weight:800;
+    color:#163126;
+    margin:0;
+  }
+  .section-sub{
+    color:#667085;
+    font-size:13px;
+    margin:4px 0 0 0;
+  }
+  .btn-strong{
+    display:inline-block;
+    background:#1570ef;
+    color:#fff;
+    border:none;
+    border-radius:12px;
+    padding:12px 18px;
+    font-weight:700;
+    cursor:pointer;
+  }
+  .btn-strong:hover{
+    opacity:.95;
+  }
+  .btn-soft{
+    display:inline-block;
+    background:#f8fafc;
+    color:#344054;
+    border:1px solid #d0d5dd;
+    border-radius:10px;
+    padding:8px 12px;
+    font-weight:600;
+    text-decoration:none;
+  }
+  .proc-table{
+    width:100%;
+    border-collapse:collapse;
+  }
+  .proc-table th{
+    text-align:left;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:#667085;
+    padding:12px 10px;
+    border-bottom:1px solid #eaecf0;
+  }
+  .proc-table td{
+    padding:14px 10px;
+    border-bottom:1px solid #f2f4f7;
+    vertical-align:top;
+  }
+  .batch-chip{
+    display:inline-block;
+    padding:5px 10px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+    border:1px solid transparent;
+  }
+  .batch-open{
+    background:#ecfdf3;
+    color:#027a48;
+    border-color:#abefc6;
+  }
+  .batch-processed{
+    background:#eff8ff;
+    color:#175cd3;
+    border-color:#b2ddff;
+  }
+  .money{
+    font-weight:800;
+    color:#101828;
+  }
+  .muted-small{
+    color:#667085;
+    font-size:13px;
+  }
+  .empty-box{
+    background:#f8fafc;
+    border:1px dashed #d0d5dd;
+    border-radius:14px;
+    padding:18px;
+    color:#667085;
+  }
+  @media (max-width: 1000px){
+    .summary-grid{grid-template-columns:1fr;}
+  }
+</style>
+
+<div class="page-hero">
+  <h1 class="page-title">Procurement</h1>
+  <p class="page-sub">Hotel LPO batching from booked and replaced hotel lines, grouped by hotel for procurement processing.</p>
+</div>
+
+<div class="summary-grid">
+  <div class="summary-card">
+    <div class="summary-label">Needs Action</div>
+    <div class="summary-value">{{ needs_action|length }}</div>
+    <div class="summary-sub">Booked hotel lines waiting to be included in a procurement batch</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-label">Open Batches</div>
+    <div class="summary-value">{{ open_batches|length }}</div>
+    <div class="summary-sub">Procurement batches created but not yet processed</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-label">Processed Batches</div>
+    <div class="summary-value">{{ processed_batches|length }}</div>
+    <div class="summary-sub">Completed procurement batches kept for audit and LPO traceability</div>
+  </div>
+</div>
+
+<div class="section-card">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title">Needs Action</h2>
+      <p class="section-sub">Select hotel booking lines and create a procurement batch grouped by hotel.</p>
+    </div>
+  </div>
+
+  {% if needs_action %}
+    <form method="post" action="{% url 'procurement:create_batch' %}">
+      {% csrf_token %}
+
+      <table class="proc-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Hotel</th>
+            <th>Traveller</th>
+            <th>Travel Ref</th>
+            <th>Nights</th>
+            <th>Total Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in needs_action %}
+          <tr>
+            <td><input type="checkbox" name="booking_ids" value="{{ b.id }}"></td>
+            <td>
+              <strong>{{ b.booked_hotel.name }}</strong><br>
+              <span class="muted-small">{{ b.status }}</span>
+            </td>
+            <td>{{ b.traveller.full_name }}</td>
+            <td>{{ b.travel_request.reference }}</td>
+            <td>{{ b.number_of_nights }}</td>
+            <td class="money">{{ b.total_cost|intcomma }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div style="margin-top:14px;">
+        <button class="btn-strong">Create Procurement Batch</button>
+      </div>
+    </form>
+  {% else %}
+    <div class="empty-box">No hotel bookings are waiting for procurement batching.</div>
+  {% endif %}
+</div>
+
+<div class="section-card">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title">Open Batches</h2>
+      <p class="section-sub">Batches awaiting procurement completion or LPO finalization.</p>
+    </div>
+  </div>
+
+  {% if open_batches %}
+    <table class="proc-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Status</th>
+          <th>Total Amount</th>
+          <th>Created By</th>
+          <th>Created At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in open_batches %}
+        <tr>
+          <td><strong>{{ b.reference }}</strong></td>
+          <td><span class="batch-chip batch-open">{{ b.get_status_display }}</span></td>
+          <td class="money">{{ b.total_amount|intcomma }}</td>
+          <td>{{ b.created_by|default:"—" }}</td>
+          <td>{{ b.created_at }}</td>
+          <td><a href="{% url 'procurement:batch_detail' b.id %}" class="btn-soft">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-box">No open procurement batches.</div>
+  {% endif %}
+</div>
+
+<div class="section-card">
+  <div class="section-head">
+    <div>
+      <h2 class="section-title">Processed Batches</h2>
+      <p class="section-sub">Completed procurement batches retained for audit and reconciliation.</p>
+    </div>
+  </div>
+
+  {% if processed_batches %}
+    <table class="proc-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Status</th>
+          <th>Total Amount</th>
+          <th>Processed By</th>
+          <th>Processed At</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in processed_batches %}
+        <tr>
+          <td><strong>{{ b.reference }}</strong></td>
+          <td><span class="batch-chip batch-processed">{{ b.get_status_display }}</span></td>
+          <td class="money">{{ b.total_amount|intcomma }}</td>
+          <td>{{ b.processed_by|default:"—" }}</td>
+          <td>{{ b.processed_at|default:"—" }}</td>
+          <td><a href="{% url 'procurement:batch_detail' b.id %}" class="btn-soft">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <div class="empty-box">No processed procurement batches yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

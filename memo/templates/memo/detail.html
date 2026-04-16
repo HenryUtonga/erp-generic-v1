@@ -1,0 +1,368 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Memo {{ memo.reference }}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const workflowForm = document.querySelector('form[action*="/memo/"][action*="/action/"]');
+  if (!workflowForm) return;
+
+  workflowForm.addEventListener("keydown", function (event) {
+    if (event.key !== "Enter") return;
+
+    const target = event.target;
+    const tag = (target.tagName || "").toLowerCase();
+    const type = (target.type || "").toLowerCase();
+
+    if (tag === "textarea") return;
+    if (type === "submit" || type === "button") return;
+    if (type === "select-one") return;
+
+    event.preventDefault();
+
+    const approveBtn = workflowForm.querySelector('button[type="submit"][name="action_type"][value="approve"]');
+    const endorseBtn = workflowForm.querySelector('button[type="submit"][name="action_type"][value="endorse"]');
+    const submitBtn = approveBtn || endorseBtn;
+
+    if (submitBtn) {
+      submitBtn.click();
+    } else {
+      workflowForm.requestSubmit();
+    }
+  });
+});
+</script>
+
+
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="memo-wrapper">
+
+    <h2 style="font-weight:700">Memo Review</h2>
+    <p style="color:#6b7280;margin-bottom:24px">
+      Reference: <strong>{{ memo.reference }}</strong>
+    </p>
+
+    <div class="memo-card">
+
+    {% if messages %}
+    <div style="margin-bottom:20px;">
+      {% for message in messages %}
+        <div style="
+          padding:14px 16px;
+          border-radius:10px;
+          margin-bottom:10px;
+          font-weight:600;
+          border:2px solid {% if message.tags == 'success' %}#86efac{% elif message.tags == 'error' %}#fca5a5{% elif message.tags == 'warning' %}#fcd34d{% else %}#93c5fd{% endif %};
+          background:{% if message.tags == 'success' %}#f0fdf4{% elif message.tags == 'error' %}#fef2f2{% elif message.tags == 'warning' %}#fffbeb{% else %}#eff6ff{% endif %};
+          color:{% if message.tags == 'success' %}#166534{% elif message.tags == 'error' %}#991b1b{% elif message.tags == 'warning' %}#92400e{% else %}#1d4ed8{% endif %};
+        ">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+      <div class="workflow-banner">
+        <div class="workflow-banner-left">
+          <div class="workflow-banner-title">Current Workflow Position</div>
+          <div class="workflow-banner-value">{{ next_step_label }}</div>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          {% if is_ceo %}
+          <span class="workflow-role-chip workflow-role-approver">Final Approver View</span>
+          {% elif is_endorser %}
+          <span class="workflow-role-chip workflow-role-endorser">Endorser View</span>
+          {% endif %}
+
+          <span class="status-chip status-{{ memo.status|lower }}">
+            {{ memo.get_status_display }}
+          </span>
+        </div>
+      </div>
+
+      <div class="memo-section">
+        <div class="memo-section-header">
+          <div class="memo-section-title">Memo Content</div>
+          <div class="memo-section-badge">Document</div>
+        </div>
+
+        <div class="memo-grid">
+          <div class="memo-label">To</div>
+          <div class="memo-value">
+            <div class="memo-display-field">
+              {% if memo.to_user %}
+                {{ memo.to_user.get_full_name|default:memo.to_user.username }}
+              {% else %}
+                —
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="memo-label">From</div>
+          <div class="memo-value">
+            <div class="memo-display-field">
+              {{ memo.creator.get_full_name|default:memo.creator.username }}
+            </div>
+          </div>
+
+          <div class="memo-label">Date</div>
+          <div class="memo-value">
+            <div class="memo-display-field">
+              {{ memo.created_at|date:"d M Y" }}
+            </div>
+          </div>
+
+          <div class="memo-label">Subject</div>
+          <div class="memo-value">
+            <div class="memo-display-field">
+              {{ memo.subject }}
+            </div>
+          </div>
+
+          {% if memo.budget_code %}
+          <div class="memo-label">Budget Line</div>
+          <div class="memo-value">
+            <div class="memo-display-field">
+              {{ memo.budget_code }}
+            </div>
+          </div>
+          {% endif %}
+
+          <div class="memo-label" style="align-self:start">Supporting Documents</div>
+          <div class="memo-value">
+            {% if memo.documents.exists %}
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                {% for doc in memo.documents.all %}
+                  <div style="border:1px solid #e5e7eb; border-radius:10px; padding:12px 14px; background:#fafafa;">
+                    <div style="font-weight:600; color:#1f2937;">
+                      {{ doc.title|default:"Supporting document" }}
+                    </div>
+                    {% if doc.handle %}
+                      <div style="font-size:12px; color:#6b7280; margin-top:4px;">
+                        {{ doc.handle }}
+                      </div>
+                    {% endif %}
+                    <div style="margin-top:8px;">
+                      <a href="{{ doc.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+                        Open Document
+                      </a>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% elif memo.supporting_document_url %}
+              <a href="{{ memo.supporting_document_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+                Open Supporting File
+              </a>
+            {% else %}
+              <div class="form-help">No supporting documents linked.</div>
+            {% endif %}
+          </div>
+
+          <div class="memo-label" style="align-self:start">Body</div>
+          <div class="memo-value">
+            <div class="memo-body">
+              {{ memo.body|safe }}
+            </div>
+          </div>
+        </div>
+
+        <div class="memo-signature" style="margin-top:20px;padding-top:14px;border-top:1px solid #e5e7eb;">
+          <div class="memo-grid">
+            <div class="memo-label">Digital Signature</div>
+            <div class="memo-value">
+              <div class="memo-display-field">
+                {{ memo.signature_name|default:"—" }}
+              </div>
+            </div>
+
+            <div class="memo-label">Signed By</div>
+            <div class="memo-value">
+              <div class="memo-display-field">
+                {{ memo.creator.get_full_name|default:memo.creator.username }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="memo-section">
+        <div class="memo-section-header">
+          <div class="memo-section-title">Workflow Summary</div>
+          <div class="memo-section-badge">Status</div>
+        </div>
+
+        <div class="memo-meta-grid">
+          <div class="memo-meta-card">
+            <div class="memo-meta-title">Current Status</div>
+            <div class="memo-meta-value">{{ memo.get_status_display }}</div>
+          </div>
+
+          <div class="memo-meta-card">
+            <div class="memo-meta-title">Current Holder</div>
+            <div class="memo-meta-value">
+              {% if memo.current_holder %}
+                {{ memo.current_holder.get_full_name|default:memo.current_holder.username }}
+              {% else %}
+                —
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="memo-meta-card">
+            <div class="memo-meta-title">Next Step</div>
+            <div class="memo-meta-value">{{ next_step_label }}</div>
+          </div>
+
+          <div class="memo-meta-card">
+            <div class="memo-meta-title">Selected Endorser</div>
+            <div class="memo-meta-value">
+              {% if memo.through_user %}
+                {{ memo.through_user.get_full_name|default:memo.through_user.username }}
+              {% else %}
+                —
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="memo-meta-card">
+            <div class="memo-meta-title">Final Approver</div>
+            <div class="memo-meta-value">
+              {% if ceo_user %}
+                {{ ceo_user.get_full_name|default:ceo_user.username }}
+              {% else %}
+                <span style="color:#b91c1c">No CEO configured</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="memo-meta-card">
+            <div class="memo-meta-title">Last Updated</div>
+            <div class="memo-meta-value">{{ memo.updated_at|date:"d M Y H:i" }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="memo-section">
+        <div class="memo-section-header">
+          <div class="memo-section-title">Approval Trail</div>
+          <div class="memo-section-badge">History</div>
+        </div>
+
+        {% if actions %}
+        <div class="memo-table-wrap">
+          <table class="memo-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Action</th>
+                <th>By</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Comment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for action in actions %}
+              <tr>
+                <td>{{ action.created_at|date:"d M Y H:i" }}</td>
+                <td>{{ action.get_action_display }}</td>
+                <td>{{ action.action_by }}</td>
+                <td>{{ action.from_user|default:"—" }}</td>
+                <td>{{ action.to_user|default:"—" }}</td>
+                <td>{{ action.comment|default:"—" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="color:#6b7280">No actions yet.</p>
+        {% endif %}
+      </div>
+
+      {% if can_endorse or can_redirect or can_request_changes or can_reject or can_approve %}
+      <div class="memo-section">
+        <div class="memo-section-header">
+          <div class="memo-section-title">
+            {% if can_approve %}Final Approval Action{% else %}Workflow Action{% endif %}
+          </div>
+          <div class="memo-section-badge">
+            {% if can_approve %}Approval{% else %}Review{% endif %}
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'memo:workflow_action' memo.id %}">
+          {% csrf_token %}
+
+          <div class="memo-form-row">
+            <label for="id_comment">
+              {% if can_approve %}Approval Comment{% else %}Review Comment{% endif %}
+            </label>
+            <textarea id="id_comment" name="comment" placeholder="{% if can_approve %}Write your final approval comment here...{% else %}Write your review comment here...{% endif %}"></textarea>
+          </div>
+
+          {% if can_redirect %}
+          <div class="memo-form-row">
+            <label for="id_redirect_user">Forward to another endorser</label>
+            <select id="id_redirect_user" name="redirect_user">
+              <option value="">Select endorser</option>
+              {% for user in redirect_endorsers %}
+              <option value="{{ user.id }}">{{ user.get_full_name|default:user.username }}</option>
+              {% endfor %}
+            </select>
+            <div class="memo-help">Use this only when redirecting the memo to another endorser.</div>
+          </div>
+          {% endif %}
+
+          <div class="memo-form-row">
+            <label for="id_domain_password">Confirm Password</label>
+            <input id="id_domain_password" type="password" name="domain_password" placeholder="Enter your domain password">
+            <div class="memo-help">Password confirmation will be required before workflow action is completed.</div>
+          </div>
+
+          <div class="memo-actions">
+            {% if can_endorse and memo.memo_type.code != "INFORMATIVE" %}
+            <button type="submit" name="action_type" value="endorse" class="btn btn-success">Endorse</button>
+            {% endif %}
+
+            {% if can_approve and memo.memo_type.code != "INFORMATIVE" %}
+            <button type="submit" name="action_type" value="approve" class="btn btn-success">Approve</button>
+            {% endif %}
+
+            {% if can_redirect %}
+            <button type="submit" name="action_type" value="redirect" class="btn btn-outline-primary">Forward to Another Endorser</button>
+            {% endif %}
+
+            {% if can_request_changes and memo.memo_type.code != "INFORMATIVE" %}
+            <button type="submit" name="action_type" value="request_changes" class="btn btn-warning">Request Changes</button>
+            {% endif %}
+
+            {% if can_reject and memo.memo_type.code != "INFORMATIVE" %}
+            <button type="submit" name="action_type" value="reject" class="btn btn-danger">Reject</button>
+            {% endif %}
+
+            {% if memo.memo_type.code == "INFORMATIVE" and is_current_holder and memo.status == "SUBMITTED" %}
+            <button type="submit" name="action_type" value="request_changes" class="btn btn-warning">
+              Reply / Request more information
+             </button>
+
+             <button type="submit" name="action_type" value="acknowledge" class="btn btn-success">
+                Acknowledge receipt
+             </button>
+            {% endif %}
+
+            <a href="{% url 'memo:home' %}" class="btn btn-outline-secondary">Back to Memo Dashboard</a>
+          </div>
+        </form>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+{% endblock %}

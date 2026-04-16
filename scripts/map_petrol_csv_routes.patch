@@ -1,0 +1,50 @@
+*** a/map_petrol_csv_routes.py
+--- b/map_petrol_csv_routes.py
+***************
+*** 36,65 ****
+  def fetch_db_routes_petrol():
+-     cmd = [
+-         "bash", "-lc",
+-         r"""sudo docker compose exec -T db bash -lc 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -P pager=off -At -F $'\t' -c "
+- SELECT
+-   r.id,
+-   s.name,
+-   r.route_name,
+-   COALESCE(r.excel_column,''),
+-   CASE WHEN r.active THEN 't' ELSE 'f' END
+- FROM er_pricing_route r
+- JOIN er_pricing_fuelproduct fp ON fp.id=r.fuel_id
+- JOIN er_pricing_supplier s ON s.id=r.supplier_id
+- WHERE fp.code='\''PETROL'\''
+- ORDER BY r.id;
+- "'"""
+-     ]
+-     out = subprocess.check_output(cmd, text=True)
++     sql = (
++         "SELECT r.id, s.name, r.route_name, COALESCE(r.excel_column,''), "
++         "CASE WHEN r.active THEN 't' ELSE 'f' END "
++         "FROM er_pricing_route r "
++         "JOIN er_pricing_fuelproduct fp ON fp.id=r.fuel_id "
++         "JOIN er_pricing_supplier s ON s.id=r.supplier_id "
++         "WHERE fp.code='PETROL' "
++         "ORDER BY r.id;"
++     )
++     cmd = [
++         "sudo", "docker", "compose", "exec", "-T", "db",
++         "bash", "-lc",
++         'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -P pager=off -At -F $\'\\t\' -c "$0"',
++         sql,
++     ]
++     out = subprocess.check_output(cmd, text=True)
+      routes = []
+      for line in out.strip().splitlines():
+          rid, sname, rname, excel_col, active = line.split("\t")
+          routes.append({
+              "route_id": int(rid),
+              "supplier_name": sname,
+              "route_name": rname,
+              "excel_column": excel_col,
+              "active": active,
+              "key_norm": norm(sname) + "||" + norm(rname),
+          })
+      return routes

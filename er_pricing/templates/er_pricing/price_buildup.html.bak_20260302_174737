@@ -1,0 +1,95 @@
+{% extends "core/base_internal.html" %}
+{% load static %}
+{% load humanize %}
+{% load er_pricing_extras %}
+{% block extra_head %}<link rel="stylesheet" href="{% static "er_pricing/css/price_buildup.css" %}?v=20260216b">{% endblock %}
+
+{% block title %}Price Build Up | MERA MIS{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1 class="h1">Petroleum Products Price Build Up in Malawi</h1>
+      <p class="muted">
+        Run #{{ run.id }}{% if run.run_date %} • {{ run.run_date }}{% endif %} — (Given in tambala per litre)
+      </p>
+    </div>
+
+
+    <form method="get" class="pb-effective" style="margin-top:10px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <label style="font-weight:700;">Effective date:</label>
+      <input type="date" name="effective_date" value="{{ effective_date|default:'' }}" class="input" style="max-width:220px;">
+      <button type="submit" class="btn btn-light">Apply</button>
+      <span class="muted" style="font-size:12px;">(Used for printing/export only)</span>
+    </form>
+
+    <div class="page-actions">
+      <a class="btn btn-primary"
+         href="{% url 'er_pricing:run_export_pdf' run_id=run.id %}?effective_date={{ effective_date|urlencode }}">
+         Export to PDF
+      </a>
+
+      <a class="btn" href="{% url 'er_pricing:run_detail' run_id=run.id %}">Back to Run</a>
+    </div>
+  </div>
+
+  <div class="pb-wrap"><div class="card">
+    <div style="overflow:auto;">
+      <table class="pb-excel-head">
+        <tr><td colspan="{{ fuels|length|add:1 }}">PETROLEUM PRODUCTS PRICE BUILD UP IN MALAWI</td></tr>
+        <tr><td colspan="{{ fuels|length|add:1 }}">EFFECTIVE {% if effective_date %}{{ effective_date|pretty_date }}{% elif run.run_date %}{{ run.run_date|date:"F Y" }}{% else %}-{% endif %} …</td></tr>
+        <tr><td colspan="{{ fuels|length|add:1 }}" class="sub">(Given in tambala per litre)</td></tr>
+      </table>
+
+      <table class="table pb-table">
+        <thead>
+          <tr>
+            <th style="width: 380px;">ITEM</th>
+                {% for fuel_code, block in fuels %}
+                  {% with val=block|get_item:key %}
+                    <td style="text-align:right;{% if key == 'PERCENTAGE_CHANGE' %} font-weight:700;{% endif %}{% if key == 'PERCENTAGE_CHANGE' and val != '' and val is not None %}{% if val|floatformat:2 >= '5.00' or val|floatformat:2 <= '-5.00' %} color:#b00020;{% else %} color:#0b6b0b;{% endif %}{% endif %}">
+                      {% if val == "" or val is None %}
+                        <span class="muted">-</span>
+                      {% else %}
+                        {{ val|floatformat:2 }}
+                      {% endif %}
+                    </td>
+                  {% endwith %}
+                {% endfor %}
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for section_title, rows in sections %}
+            <tr class="pb-section">
+              <td colspan="{{ fuels|length|add:1 }}"><strong>{{ section_title }}</strong></td>
+            </tr>
+
+            {% for label, key in rows %}
+              <tr>
+                <td>{{ label }}</td>
+
+                {% for fuel_code, block in fuels %}
+                  <td style="text-align:right;">
+                    {# Show blanks as "-" #}
+                    {% with val=block|get_item:key %}
+                      {% if val == "" or val is None %}
+                        <span class="muted">-</span>
+                      {% else %}
+                        {{ val|floatformat:2 }}
+                      {% endif %}
+                    {% endwith %}
+                  </td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+              </tr>
+            {% endfor %}
+
+            <tr><td colspan="{{ fuels|length|add:1 }}" style="height:8px;"></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

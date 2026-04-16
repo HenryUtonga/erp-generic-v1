@@ -1,0 +1,277 @@
+{% extends "core/base_internal.html" %}
+{% load humanize %}
+
+{% block title %}Loan Workflow{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="mb-1">Loan Workflow</h2>
+      <p class="text-muted mb-0">Loan applications and approvals workflow</p>
+    </div>
+
+    <div>
+      <a href="{% url 'loan:apply' %}" class="btn btn-solid">
+        + Create Loan
+      </a>
+    </div>
+  </div>
+
+  {% if messages %}
+  <div style="margin-bottom:20px;">
+    {% for message in messages %}
+      <div style="
+        padding:14px 16px;
+        border-radius:10px;
+        margin-bottom:10px;
+        font-weight:600;
+        border:2px solid
+          {% if message.tags == 'success' %}#86efac{% elif message.tags == 'error' %}#fca5a5{% elif message.tags == 'warning' %}#fcd34d{% else %}#93c5fd{% endif %};
+        background:
+          {% if message.tags == 'success' %}#f0fdf4{% elif message.tags == 'error' %}#fef2f2{% elif message.tags == 'warning' %}#fffbeb{% else %}#eff6ff{% endif %};
+        color:
+          {% if message.tags == 'success' %}#166534{% elif message.tags == 'error' %}#991b1b{% elif message.tags == 'warning' %}#92400e{% else %}#1d4ed8{% endif %};
+      ">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if can_action_loans %}
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">Loan Action</div>
+    <div class="memo-section-subtitle">Loan applications awaiting your action and loan applications you have already processed.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Needs Action</div>
+
+      {% if needs_action %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th style="width:160px;">Reference</th>
+              <th style="width:180px;">Applicant</th>
+              <th>Loan Type</th>
+              <th style="width:140px;">Amount</th>
+              <th style="width:120px;">Months</th>
+              <th style="width:180px;">Current Holder</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:170px;">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in needs_action %}
+            <tr>
+              <td>
+                <a class="memo-ref" href="{% url 'loan:review' loan.id %}">
+                  {{ loan.reference|default:"Pending Reference" }}
+                </a>
+              </td>
+              <td>{{ loan.applicant.get_full_name|default:loan.applicant.username }}</td>
+              <td>{{ loan.loan_type.name }}</td>
+              <td>{{ loan.requested_amount|intcomma }}</td>
+              <td>{{ loan.repayment_months }}</td>
+              <td>
+                {% if loan.current_holder %}
+                  {{ loan.current_holder.get_full_name|default:loan.current_holder.username }}
+                {% elif loan.current_group %}
+                  {{ loan.current_group.name }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ loan.status|lower }}">
+                  {{ loan.get_status_display }}
+                </span>
+              </td>
+              <td>{{ loan.created_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No loan applications need action</h6>
+        <p class="mb-0">There are currently no loan applications assigned to you for action.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Completed</div>
+
+      {% if actioned %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th style="width:160px;">Reference</th>
+              <th style="width:180px;">Applicant</th>
+              <th>Loan Type</th>
+              <th style="width:140px;">Amount</th>
+              <th style="width:120px;">Months</th>
+              <th style="width:180px;">Current Holder</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:170px;">Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in actioned %}
+            <tr>
+              <td>
+                <a class="memo-ref" href="{% url 'loan:review' loan.id %}">
+                  {{ loan.reference|default:"Pending Reference" }}
+                </a>
+              </td>
+              <td>{{ loan.applicant.get_full_name|default:loan.applicant.username }}</td>
+              <td>{{ loan.loan_type.name }}</td>
+              <td>{{ loan.requested_amount|intcomma }}</td>
+              <td>{{ loan.repayment_months }}</td>
+              <td>
+                {% if loan.current_holder %}
+                  {{ loan.current_holder.get_full_name|default:loan.current_holder.username }}
+                {% elif loan.current_group %}
+                  {{ loan.current_group.name }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>
+                <span class="memo-status status-{{ loan.status|lower }}">
+                  {{ loan.get_status_display }}
+                </span>
+              </td>
+              <td>{{ loan.updated_at|date:"d M Y H:i" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No completed loan actions yet</h6>
+        <p class="mb-0">Loan applications you process will appear here after action.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="memo-dashboard-section">
+    <div class="memo-section-title">My Loans</div>
+    <div class="memo-section-subtitle">Your loan applications in progress and completed loan applications.</div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">In Progress</div>
+
+      {% if my_loans %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th style="width:160px;">Reference</th>
+              <th>Loan Type</th>
+              <th style="width:140px;">Amount</th>
+              <th style="width:120px;">Months</th>
+              <th style="width:180px;">Current Holder</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:170px;">Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in my_loans %}
+              {% if loan.status != "APPROVED" and loan.status != "REJECTED" and loan.status != "PROCESSED" and loan.status != "CANCELLED" %}
+              <tr>
+                <td>
+                  <a class="memo-ref" href="{% url 'loan:review' loan.id %}">
+                    {{ loan.reference|default:"Pending Reference" }}
+                  </a>
+                </td>
+                <td>{{ loan.loan_type.name }}</td>
+                <td>{{ loan.requested_amount|intcomma }}</td>
+                <td>{{ loan.repayment_months }}</td>
+                <td>
+                  {% if loan.current_holder %}
+                    {{ loan.current_holder.get_full_name|default:loan.current_holder.username }}
+                  {% elif loan.current_group %}
+                    {{ loan.current_group.name }}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="memo-status status-{{ loan.status|lower }}">
+                    {{ loan.get_status_display }}
+                  </span>
+                </td>
+                <td>{{ loan.created_at|date:"d M Y H:i" }}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No loan applications in progress</h6>
+        <p class="mb-0">Your active loan applications will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="memo-table-card">
+      <div class="memo-block-title">Completed Loans</div>
+
+      {% if my_loans %}
+      <div class="table-responsive">
+        <table class="memo-table">
+          <thead>
+            <tr>
+              <th style="width:160px;">Reference</th>
+              <th>Loan Type</th>
+              <th style="width:140px;">Amount</th>
+              <th style="width:120px;">Months</th>
+              <th style="width:140px;">Status</th>
+              <th style="width:170px;">Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for loan in my_loans %}
+              {% if loan.status == "APPROVED" or loan.status == "REJECTED" or loan.status == "PROCESSED" or loan.status == "CANCELLED" %}
+              <tr>
+                <td>
+                  <a class="memo-ref" href="{% url 'loan:review' loan.id %}">
+                    {{ loan.reference|default:"Pending Reference" }}
+                  </a>
+                </td>
+                <td>{{ loan.loan_type.name }}</td>
+                <td>{{ loan.requested_amount|intcomma }}</td>
+                <td>{{ loan.repayment_months }}</td>
+                <td>
+                  <span class="memo-status status-{{ loan.status|lower }}">
+                    {{ loan.get_status_display }}
+                  </span>
+                </td>
+                <td>{{ loan.updated_at|date:"d M Y H:i" }}</td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="memo-empty">
+        <h6>No completed loans</h6>
+        <p class="mb-0">Approved, rejected, processed, or cancelled loans will appear here.</p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

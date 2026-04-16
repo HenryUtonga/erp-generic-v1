@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}
+{% block title %}Pricing Runs{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1100px;">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin:18px 0;">
+    <h1 style="margin:0;">Pricing Runs</h1>
+    <a class="btn btn-primary" href="{% url "er_pricing:run_create" %}">+ New run</a>
+  </div>
+
+  {% if runs %}
+    <div class="card" style="padding:0; overflow:hidden;">
+      <table class="table" style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr style="background:#f4f6f8;">
+            <th style="text-align:left; padding:12px;">Run name</th>
+            <th style="text-align:left; padding:12px;">Run date</th>
+            <th style="text-align:left; padding:12px;">Status</th>
+            <th style="text-align:left; padding:12px;">Created</th>
+            <th style="text-align:left; padding:12px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in runs %}
+          <tr style="border-top:1px solid #e6e8eb;">
+            <td style="padding:12px;">
+              {% if r.run_name %}
+                {{ r.run_name }}
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td style="padding:12px;">{{ r.run_date }}</td>
+            <td style="padding:12px;">{{ r.status }}</td>
+            <td style="padding:12px;">{{ r.created_at|date:"Y-m-d H:i" }}</td>
+            <td style="padding:12px;">
+              <a href="{% url "er_pricing:run_detail" run_id=r.id %}">Open</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="card" style="padding:16px;">
+      No runs yet. Click <b>New run</b> to start.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

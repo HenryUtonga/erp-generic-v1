@@ -1,0 +1,100 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Edit Employee Transport Profile{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+  <div class="form-shell">
+    <div class="page-head">
+      <div>
+        <h1 class="h1">Edit Employee Transport Profile</h1>
+        <p class="muted">
+          Update transport settings for
+          <strong>{{ profile.user.get_full_name|default:profile.user.username }}</strong>.
+        </p>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors or form.errors %}
+      <div class="form-alert">
+        <div class="form-alert-title">Please correct the following:</div>
+          {% for field in form %}
+            {% for error in field.errors %}
+              <div>• {{ field.label }}: {{ error }}</div>
+            {% endfor %}
+          {% endfor %}
+          {% for error in form.non_field_errors %}
+            <div>• {{ error }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="form-section">
+          <div class="form-grid">
+            <div class="form-label">Employee</div>
+            <div class="form-value">
+              <input type="text" value="{{ profile.user.get_full_name|default:profile.user.username }}" readonly>
+              <div class="form-help">{{ profile.user.username }}</div>
+            </div>
+
+            <div class="form-label">Base Office</div>
+            <div class="form-value">
+              {{ form.base_destination }}
+              <div class="help-note">Choose the employee’s duty station: Lilongwe, Blantyre, or Mzuzu.</div>
+            </div>
+
+            <div class="form-label">Grade</div>
+            <div class="form-value">
+              {{ form.grade }}
+            </div>
+
+            <div class="form-label">Assigned Vehicle</div>
+            <div class="form-value">
+              {{ form.assigned_vehicle }}
+              <div class="help-note">Vehicle office must match the employee base office.</div>
+            </div>
+
+            <div class="form-label">Bank Name</div>
+            <div class="form-value">
+              {{ form.bank_name }}
+            </div>
+
+            <div class="form-label">Account Name</div>
+            <div class="form-value">
+              {{ form.bank_account_name }}
+            </div>
+
+            <div class="form-label">Account Number</div>
+            <div class="form-value">
+              {{ form.bank_account_number }}
+            </div>
+
+            <div class="form-label">Sort Code</div>
+            <div class="form-value">
+              {{ form.bank_sort_code }}
+            </div>
+
+            <div class="form-label">Profile Active</div>
+            <div class="form-value">
+              <label style="display:flex;align-items:center;gap:10px;">
+                {{ form.is_active }}
+                <span>Enable this employee profile</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success">Save Profile</button>
+          <a href="{% url 'transport:profiles' %}" class="btn btn-outline-secondary">Back to Profiles</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends "core/base.html" %}
+{% block title %}Select Routes{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1300px;">
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin:18px 0;">
+    <div>
+      <h1 style="margin:0;">Select Active Routes (Run {{ run.run_date }})</h1>
+      <div style="opacity:.8; margin-top:6px;">
+        Default: all globally-active routes are selected. Uncheck routes you want inactive for this run.
+      </div>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <a class="btn btn-light" href="{% url "er_pricing:run_detail" run_id=run.id %}">Skip → Run detail</a>
+    </div>
+  </div>
+
+  <div class="card" style="padding:12px;">
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="set_routes" />
+
+      <div style="display:flex; gap:10px; margin-bottom:12px;">
+        <button class="btn btn-primary" type="submit">Save selection</button>
+        <a class="btn btn-light" href="{% url "er_pricing:run_detail" run_id=run.id %}">Cancel</a>
+      </div>
+
+      <style>
+        .route-grid { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; }
+        @media (max-width: 1100px){ .route-grid { grid-template-columns: 1fr; } }
+        .fuel-box { border:1px solid #e6e8eb; border-radius:10px; overflow:hidden; }
+        .fuel-head { padding:10px 12px; background:#f4f6f8; border-bottom:1px solid #e6e8eb; font-weight:700; }
+        .fuel-body { max-height: 65vh; overflow:auto; padding:10px 12px; }
+        .rrow { display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px dashed #eef1f4; }
+        .rrow:last-child { border-bottom:none; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+        .muted { opacity:.75; font-size:12px; }
+      </style>
+
+      <div class="route-grid">
+        {% for fuel_code, items in grouped.items %}
+          <div class="fuel-box">
+            <div class="fuel-head">{{ fuel_code }}</div>
+            <div class="fuel-body">
+              {% for it in items %}
+                <div class="rrow">
+                  <input type="checkbox" name="active_inp_ids" value="{{ it.inp.id }}" {% if it.inp.is_active %}checked{% endif %} />
+                  <div style="min-width:52px;" class="mono"><b>{{ it.route.excel_column }}</b></div>
+                  <div style="flex:1;">
+                    <div>{{ it.route.route_name }}</div>
+                    <div class="muted">
+                      Supplier: {{ it.route.supplier.name }}
+                    </div>
+                  </div>
+                </div>
+              {% empty %}
+                <div class="muted">No routes found for {{ fuel_code }}.</div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div style="display:flex; gap:10px; margin-top:12px;">
+        <button class="btn btn-primary" type="submit">Save selection</button>
+        <a class="btn btn-light" href="{% url "er_pricing:run_detail" run_id=run.id %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,1017 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}Create Memo{% endblock %}
+
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
+{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4">
+<div class="form-shell">
+
+{% if editing %}
+<h2 class="form-page-title">Edit Memo</h2>
+<p class="form-page-subtitle">
+Editing existing memo: <strong>{{ memo.reference }}</strong>
+</p>
+{% else %}
+<h2 class="form-page-title">Create Memo</h2>
+<p class="form-page-subtitle">
+Prepare an official MERA memo for routing and approval
+</p>
+{% endif %}
+
+<div class="form-card">
+
+<form method="post"novalidate  >
+
+{% if form.non_field_errors or form.errors %}
+<div class="form-alert">
+  <div class="form-alert-title">Please correct the following:</div>
+
+  {% if form.non_field_errors %}
+    {% for error in form.non_field_errors %}
+      <div>• {{ error }}</div>
+    {% endfor %}
+  {% endif %}
+
+  {% for field in form %}
+    {% if field.errors %}
+      {% for error in field.errors %}
+        <div>• {{ field.label }}: {{ error }}</div>
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+
+{% csrf_token %}
+
+<!-- SECTION 1 -->
+
+<div class="form-section">
+
+<div class="form-section-header">
+<div class="form-section-title">Memo Details</div>
+<div class="form-section-badge">Section 1</div>
+</div>
+
+<div class="form-grid">
+
+<div class="form-label">Memo Type</div>
+<div class="form-value">
+{{ form.memo_type }}
+</div>
+
+<div id="payment-amount-row-label" class="form-label" style="display:none;">Payment Amount</div>
+<div id="payment-amount-row-value" class="form-value" style="display:none;">
+  {{ form.requested_payment_amount }}
+  <div class="form-help">Required only for “Request payment” memos.</div>
+</div>
+
+<div id="estimated-cost-row-label" class="form-label" style="display:none;">Estimated Cost</div>
+<div id="estimated-cost-row-value" class="form-value" style="display:none;">
+  {{ form.estimated_cost }}
+  <div class="form-help">Required only for “Request purchase of goods/services” memos.</div>
+</div>
+
+<div class="form-label">Date</div>
+<div class="form-value">
+<input type="text" class="form-control" value="{% now 'd M Y' %}" readonly>
+</div>
+
+<div class="form-label">From</div>
+<div class="form-value">
+<input type="text" class="form-control" value="{{ request.user.get_full_name|default:request.user.username }}" readonly>
+</div>
+
+<div class="form-label">Through</div>
+<div class="form-value">
+  <div id="through-user-select-wrap" class="form-select-enhanced">
+    {{ form.through_user }}
+    <div class="form-help">Search by name or username</div>
+  </div>
+
+  <div id="through-user-locked-wrap" style="display:none;">
+    <input
+      id="through_user_locked_display"
+      type="text"
+      class="form-control"
+      value="{% if finance_director_user %}{{ finance_director_user.get_full_name|default:finance_director_user.username }}{% if finance_director_user.username %} - {{ finance_director_user.username }}{% endif %}{% endif %}"
+      readonly
+    >
+    <div class="form-help">Automatically set to Finance Director for payment and salary advance memos.</div>
+  </div>
+</div>
+
+<div class="form-label">To</div>
+<div class="form-value">
+  <div id="to-user-select-wrap" class="tom-select-wrap">
+    {{ form.to_user }}
+    <div class="form-help">Search by name or username</div>
+  </div>
+
+  <div id="to-user-locked-wrap" style="display:none;">
+    <input
+      id="to_user_locked_display"
+      type="text"
+      class="form-control"
+      value="{% if ceo_user %}{{ ceo_user.get_full_name|default:ceo_user.username }}{% if ceo_user.username %} - {{ ceo_user.username }}{% endif %}{% endif %}"
+      readonly
+    >
+    <div class="form-help">Automatically set to CEO for payment and salary advance memos.</div>
+  </div>
+</div>
+
+</div>
+
+</div>
+
+<!-- SECTION 2 -->
+
+<div class="form-section">
+
+<div class="form-section-header">
+<div class="form-section-title">Filing Classification</div>
+<div class="form-section-badge">Section 2</div>
+</div>
+
+<div class="form-grid">
+
+<div class="form-label">Directorate / Division</div>
+<div class="form-value">
+<input id="directorate_display" type="text" class="form-control" value="MERA/{{ department_code }}" readonly>
+</div>
+
+<div class="form-label">Selected Filing Path</div>
+<div class="form-value">
+<input id="selected_filing_path" type="text" class="form-control" readonly>
+</div>
+
+<div class="form-label">Subject</div>
+<div class="form-value">
+<select id="filing_level_1" class="form-select">
+<option>Select subject</option>
+</select>
+</div>
+
+<div class="form-label">Sub-topic</div>
+<div class="form-value">
+<select id="filing_level_2" class="form-select"></select>
+</div>
+
+<div class="form-label">Sub-topic 2</div>
+<div class="form-value">
+<select id="filing_level_3" class="form-select"></select>
+</div>
+
+<div class="form-label">Sub-topic 3</div>
+<div class="form-value">
+<select id="filing_level_4" class="form-select"></select>
+</div>
+
+<div class="form-label">Sub-topic 4</div>
+<div class="form-value">
+<select id="filing_level_5" class="form-select"></select>
+</div>
+
+</div>
+
+<input type="hidden" name="filing_index" id="id_filing_index">
+
+</div>
+
+<!-- SECTION 3 -->
+
+<div class="form-section">
+
+<div class="form-section-header">
+<div class="form-section-title">Memo Content</div>
+<div class="form-section-badge">Section 3</div>
+</div>
+
+<div class="form-grid">
+
+<div class="form-label">Subject Line</div>
+<div class="form-value">
+{{ form.subject }}
+</div>
+
+<div class="form-label" style="align-self:start">Memo Body</div>
+<div class="form-value">
+
+<div style="border:1px solid #e6eaee;border-radius:10px;padding:12px;background:#fafafa">
+{{ form.body }}
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- SECTION 4 -->
+
+<div class="form-section">
+
+<div class="form-section-header">
+<div class="form-section-title">Supporting Information</div>
+<div class="form-section-badge">Section 4</div>
+</div>
+
+<div class="form-grid">
+
+<div id="expense-group-row-label" class="form-label">Expense Group</div>
+<div id="expense-group-row-value" class="form-value">
+{{ form.expense_group }}
+<div class="form-help">
+Select the type of expense.
+</div>
+</div>
+
+<div id="expense-item-row-label" class="form-label">Expense Item</div>
+<div id="expense-item-row-value" class="form-value">
+{{ form.expense_item }}
+<div class="form-help">
+Select the specific item. The system will map it to the correct Sage budget.
+</div>
+</div>
+
+<div id="budget-status-row-label" class="form-label">Budget Status</div>
+<div id="budget-status-row-value" class="form-value">
+<div id="budget-status-box"
+     style="border:1px solid #e6eaee;padding:10px;border-radius:8px;background:#fafafa;font-size:14px;color:#374151">
+
+Waiting for expense selection…
+
+</div>
+
+<input type="hidden" id="id_budget_code" name="budget_code">
+
+</div>
+
+<div class="form-label">Supporting Documentation</div>
+
+<div class="form-value">
+
+    <div id="dspace-link-builder">
+        <div class="dspace-link-row" style="border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-bottom:10px; background:#fafafa;">
+            <input type="text"
+                   class="form-control dspace-search-input"
+                   placeholder="Search MERA Registry documents">
+
+            <div class="dspace-results mt-2"></div>
+        </div>
+    </div>
+
+    <div style="margin-top:10px;">
+        <button type="button" id="add-more-dspace-links" class="btn btn-outline-secondary">
+            Add More Links
+        </button>
+    </div>
+
+    <div id="supporting-doc-hidden-inputs"></div>
+
+    <div id="selected-dspace-documents" style="margin-top:12px;"></div>
+
+    <div class="mt-2">
+        {{ form.supporting_document_url }}
+    </div>
+
+    <div class="form-help">
+        Search DSpace, attach one or more document links, and use “Add More Links” for additional documents.
+    </div>
+
+</div>
+
+<div class="form-label">Digital Signature</div>
+<div class="form-value">
+{{ form.signature_name }}
+</div>
+
+<div class="form-label">Confirm Password</div>
+<div class="form-value">
+{{ form.domain_password }}
+</div>
+
+</div>
+
+</div>
+
+<div class="form-actions">
+
+<button type="submit" name="action_type" value="submit" class="btn btn-primary">
+Submit Memo
+</button>
+
+<button type="submit" name="action_type" value="draft" class="btn btn-light">
+Save Draft
+</button>
+
+<a href="{% url 'memo:home' %}" class="btn btn-outline-secondary">
+Cancel
+</a>
+
+</div>
+
+</form>
+
+</div>
+</div>
+</div>
+
+<script>
+function initializeTinyMCE() {
+  if (typeof tinymce === "undefined") return;
+  if (!document.getElementById("id_body")) return;
+
+  const existing = tinymce.get("id_body");
+  if (existing) {
+    existing.remove();
+  }
+
+  tinymce.init({
+    selector: "#id_body",
+    height: 420,
+    menubar: false,
+    branding: false,
+    promotion: false,
+    plugins: "lists link table code wordcount",
+    toolbar: "undo redo | blocks | bold italic underline | bullist numlist | link table | removeformat code",
+    block_formats: "Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3",
+    content_style: "body { font-family: Arial, sans-serif; font-size: 14px; line-height: 1.6; }"
+  });
+}
+
+const levelIds = [
+  "filing_level_1",
+  "filing_level_2",
+  "filing_level_3",
+  "filing_level_4",
+  "filing_level_5"
+];
+
+const departmentRootId = "{{ department_root.id|default:'' }}";
+let activeRootId = departmentRootId;
+const departmentRootPath = "{% if department_root %}{{ department_root.full_path }}{% else %}MERA/{{ department_code }}{% endif %}";
+let activeRootPath = departmentRootPath;
+const selectedFilingPath = document.getElementById("selected_filing_path");
+const hiddenFilingInput = document.getElementById("id_filing_index");
+const financeRootId = "306";
+const financeRootPath = "MERA/FIN";
+
+function placeholderForLevel(index) {
+  if (index === 0) return "Select subject";
+  if (index === 1) return "Select sub-topic";
+  return `Select sub-topic ${index}`;
+}
+
+function resetLevel(fromIndex) {
+  for (let i = fromIndex; i < levelIds.length; i++) {
+    const el = document.getElementById(levelIds[i]);
+    if (!el) continue;
+    el.innerHTML = `<option value="">${placeholderForLevel(i)}</option>`;
+  }
+}
+
+function updateSelectedPath() {
+  let path = activeRootPath;
+  let lastSelectedId = activeRootId;
+
+  levelIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && el.value) {
+      const selectedOption = el.options[el.selectedIndex];
+      const fullPath = selectedOption.getAttribute("data-full-path");
+      if (fullPath) {
+        path = fullPath;
+        lastSelectedId = el.value;
+      }
+    }
+  });
+
+  if (selectedFilingPath) selectedFilingPath.value = path;
+  if (hiddenFilingInput) hiddenFilingInput.value = lastSelectedId;
+}
+
+async function loadChildren(parentId, levelIndex) {
+  if (!parentId || levelIndex >= levelIds.length) return;
+
+  const selectEl = document.getElementById(levelIds[levelIndex]);
+  if (!selectEl) return;
+
+  selectEl.innerHTML = `<option value="">Loading...</option>`;
+
+  try {
+    const response = await fetch(`{% url 'memo:filing_children' %}?parent_id=${parentId}`, {
+      headers: {
+        "X-Requested-With": "XMLHttpRequest"
+      }
+    });
+
+    const data = await response.json();
+
+    selectEl.innerHTML = `<option value="">${placeholderForLevel(levelIndex)}</option>`;
+
+    if (data.results && data.results.length > 0) {
+      data.results.forEach((item) => {
+        const option = document.createElement("option");
+        option.value = item.id;
+        option.textContent = `${item.code_part} - ${item.title}`;
+        option.setAttribute("data-full-path", item.full_path);
+        selectEl.appendChild(option);
+      });
+    }
+  } catch (error) {
+    selectEl.innerHTML = `<option value="">Failed to load</option>`;
+    console.error("Failed to load filing children:", error);
+  }
+}
+
+levelIds.forEach((id, index) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+
+  el.innerHTML = `<option value="">${placeholderForLevel(index)}</option>`;
+
+  el.addEventListener("change", async function () {
+    resetLevel(index + 1);
+    updateSelectedPath();
+
+    if (this.value && index + 1 < levelIds.length) {
+      await loadChildren(this.value, index + 1);
+    }
+
+    updateSelectedPath();
+  });
+});
+
+
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("dspace-search");
+    const resultsBox = document.getElementById("dspace-results");
+    const targetField = document.getElementById("id_supporting_document_url");
+    const hiddenInputsBox = document.getElementById("supporting-doc-hidden-inputs");
+    const selectedBox = document.getElementById("selected-dspace-documents");
+
+    if (!searchInput || !resultsBox || !targetField || !hiddenInputsBox || !selectedBox) return;
+
+    let timer = null;
+    let selectedDocuments = [];
+
+    function syncSelectedDocuments() {
+        hiddenInputsBox.innerHTML = "";
+
+        if (selectedDocuments.length > 0) {
+            targetField.value = selectedDocuments[0].url || "";
+        } else {
+            targetField.value = "";
+        }
+
+        selectedDocuments.forEach((doc) => {
+            const urlInput = document.createElement("input");
+            urlInput.type = "hidden";
+            urlInput.name = "supporting_document_urls";
+            urlInput.value = doc.url || "";
+            hiddenInputsBox.appendChild(urlInput);
+
+            const titleInput = document.createElement("input");
+            titleInput.type = "hidden";
+            titleInput.name = "supporting_document_titles";
+            titleInput.value = doc.title || "";
+            hiddenInputsBox.appendChild(titleInput);
+
+            const handleInput = document.createElement("input");
+            handleInput.type = "hidden";
+            handleInput.name = "supporting_document_handles";
+            handleInput.value = doc.handle || "";
+            hiddenInputsBox.appendChild(handleInput);
+        });
+    }
+
+    function renderSelectedDocuments() {
+        if (selectedDocuments.length === 0) {
+            selectedBox.innerHTML = '<div class="form-help">No DSpace documents selected yet.</div>';
+            return;
+        }
+
+        selectedBox.innerHTML = selectedDocuments.map((doc, index) => `
+            <div style="border:1px solid #dbe4ee; border-radius:8px; padding:10px 12px; margin-bottom:8px; background:#f8fafc;">
+                <div style="font-weight:600; color:#111827;">${doc.title || "Untitled document"}</div>
+                <div style="font-size:12px; color:#6b7280; margin-top:4px;">${doc.handle || ""}</div>
+                <div style="font-size:12px; color:#2563eb; margin-top:4px; word-break:break-all;">${doc.url || ""}</div>
+                <div style="margin-top:8px;">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger remove-dspace-doc"
+                            data-index="${index}">
+                        Remove
+                    </button>
+                </div>
+            </div>
+        `).join("");
+
+        selectedBox.querySelectorAll(".remove-dspace-doc").forEach((btn) => {
+            btn.addEventListener("click", function () {
+                const index = parseInt(this.getAttribute("data-index"), 10);
+                selectedDocuments.splice(index, 1);
+                renderSelectedDocuments();
+                syncSelectedDocuments();
+            });
+        });
+    }
+
+    function addDocument(doc) {
+        const exists = selectedDocuments.some((item) => item.url === doc.url);
+        if (exists) return;
+
+        selectedDocuments.push({
+            title: doc.title || doc.name || "Untitled document",
+            url: doc.url || doc.link || "",
+            handle: doc.handle || ""
+        });
+
+        renderSelectedDocuments();
+        syncSelectedDocuments();
+        resultsBox.innerHTML = '<div class="form-help" style="color:#065f46;">Document added successfully.</div>';
+    }
+
+    function renderResults(items) {
+        if (!items || items.length === 0) {
+            resultsBox.innerHTML = '<div class="form-help">No matching DSpace documents found.</div>';
+            return;
+        }
+
+        const html = items.map((item) => {
+            const title = item.name || item.title || "Untitled document";
+            const url = item.url || item.link || "";
+            const meta = item.author || item.date || item.handle || "";
+
+            return `
+                <div style="border:1px solid #e6eaee; border-radius:8px; padding:10px 12px; margin-bottom:8px; background:#fff;">
+                    <div style="font-weight:600; color:#111827;">${title}</div>
+                    <div style="font-size:12px; color:#6b7280; margin-top:4px;">${meta}</div>
+                    <div style="margin-top:8px;">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary dspace-pick-btn"
+                                data-title="${String(title).replace(/"/g, '&quot;')}"
+                                data-url="${String(url).replace(/"/g, '&quot;')}"
+                                data-handle="${String(item.handle || '').replace(/"/g, '&quot;')}">
+                            Add document
+                        </button>
+                    </div>
+                </div>
+            `;
+        }).join("");
+
+        resultsBox.innerHTML = html;
+
+        resultsBox.querySelectorAll(".dspace-pick-btn").forEach((btn) => {
+            btn.addEventListener("click", function () {
+                addDocument({
+                    title: this.getAttribute("data-title") || "",
+                    url: this.getAttribute("data-url") || "",
+                    handle: this.getAttribute("data-handle") || ""
+                });
+            });
+        });
+    }
+
+    async function searchDSpace(query) {
+        if (!query || query.trim().length < 2) {
+            resultsBox.innerHTML = "";
+            return;
+        }
+
+        resultsBox.innerHTML = '<div class="form-help">Searching DSpace…</div>';
+
+        try {
+            const response = await fetch(`{% url 'memo:dspace_search' %}?q=${encodeURIComponent(query)}`, {
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            });
+
+            const data = await response.json();
+            renderResults(data.results || []);
+        } catch (error) {
+            console.error("DSpace search failed:", error);
+            resultsBox.innerHTML = '<div class="form-help" style="color:#b91c1c;">Failed to search DSpace.</div>';
+        }
+    }
+
+    searchInput.addEventListener("input", function () {
+        const query = this.value || "";
+        clearTimeout(timer);
+        timer = setTimeout(() => searchDSpace(query), 350);
+    });
+
+    renderSelectedDocuments();
+    syncSelectedDocuments();
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const groupField = document.getElementById("id_expense_group")
+    const itemField = document.getElementById("id_expense_item")
+    const budgetBox = document.getElementById("budget-status-box")
+    const hiddenBudgetCode = document.getElementById("id_budget_code")
+    const savedGroup = groupField.value
+    const savedItem = itemField.value
+
+    if (!groupField || !itemField || !budgetBox || !hiddenBudgetCode) return
+
+    function resetItemOptions(placeholderText = "Select expense item") {
+        itemField.innerHTML = `<option value="">${placeholderText}</option>`
+        itemField.disabled = true
+    }
+
+    function resetStatus(msg) {
+        budgetBox.innerHTML = msg
+        hiddenBudgetCode.value = ""
+    }
+
+    async function loadExpenseItems(selectedItem = "") {
+        const group = groupField.value
+
+        resetItemOptions("Loading expense items...")
+        resetStatus("Waiting for expense selection…")
+
+        if (!group) {
+            resetItemOptions("Select expense item")
+            return
+        }
+
+        try {
+            const response = await fetch(
+                `/memo/api/expense-items/?expense_group=${encodeURIComponent(group)}`,
+                { headers: { "X-Requested-With": "XMLHttpRequest" } }
+            )
+
+            const data = await response.json()
+
+            resetItemOptions("Select expense item")
+
+            if (data.results && data.results.length > 0) {
+                data.results.forEach((row) => {
+                    const option = document.createElement("option")
+                    option.value = row.expense_item
+                    option.textContent = row.expense_item
+                    option.setAttribute("data-budget-code", row.sage_budget_code || "")
+                    option.setAttribute("data-budget-name", row.sage_budget_name || "")
+                    if (selectedItem && row.expense_item === selectedItem) {
+                        option.selected = true
+                    }
+                    itemField.appendChild(option)
+                })
+                itemField.disabled = false
+            } else {
+                resetItemOptions("No mapped items found")
+            }
+        } catch (e) {
+            resetItemOptions("Failed to load expense items")
+            resetStatus(`<div style="color:#b91c1c">Failed to load mapped expense items.</div>`)
+        }
+    }
+
+    async function checkBudget() {
+        const group = groupField.value
+        const item = itemField.value
+
+        if (!group || !item) {
+            resetStatus("Waiting for expense selection…")
+            return
+        }
+
+        budgetBox.innerHTML = "Checking Sage budget..."
+
+        try {
+            const response = await fetch(
+                `/memo/api/check-budget/?expense_group=${encodeURIComponent(group)}&expense_item=${encodeURIComponent(item)}&amount=1`,
+                { headers: { "X-Requested-With": "XMLHttpRequest" } }
+            )
+
+            const data = await response.json()
+
+            if (!data.ok) {
+                hiddenBudgetCode.value = ""
+                budgetBox.innerHTML =
+                    `<div style="color:#b91c1c">
+                        Budget unavailable: ${data.message}
+                    </div>`
+                return
+            }
+
+            hiddenBudgetCode.value = data.sage_budget_code
+
+            budgetBox.innerHTML =
+                `<div style="color:#065f46">
+                    <strong>${data.sage_budget_code} - ${data.sage_budget_name}</strong><br>
+                    Budget: MWK ${data.budget_amount}<br>
+                    Committed: MWK ${data.committed_amount}<br>
+                    Available: MWK ${data.available_amount}
+                </div>`
+
+        } catch (e) {
+            hiddenBudgetCode.value = ""
+            budgetBox.innerHTML =
+                `<div style="color:#b91c1c">
+                    Failed to check Sage budget.
+                </div>`
+        }
+    }
+
+    groupField.addEventListener("change", async function () {
+        await loadExpenseItems()
+    })
+
+    itemField.addEventListener("change", checkBudget)
+
+    resetItemOptions("Select expense item")
+    resetStatus("Waiting for expense selection…")
+
+    ;(async function initBudgetFields() {
+        if (savedGroup) {
+            await loadExpenseItems(savedItem)
+            if (savedItem) {
+                await checkBudget()
+            }
+        }
+    })()
+
+})
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const memoTypeSelect = document.getElementById("id_memo_type");
+  const amountLabel = document.getElementById("payment-amount-row-label");
+  const amountValue = document.getElementById("payment-amount-row-value");
+  const estimatedLabel = document.getElementById("estimated-cost-row-label");
+  const estimatedValue = document.getElementById("estimated-cost-row-value");
+  const expenseGroupLabel = document.getElementById("expense-group-row-label");
+  const expenseGroupValue = document.getElementById("expense-group-row-value");
+  const expenseItemLabel = document.getElementById("expense-item-row-label");
+  const expenseItemValue = document.getElementById("expense-item-row-value");
+  const budgetStatusLabel = document.getElementById("budget-status-row-label");
+  const budgetStatusValue = document.getElementById("budget-status-row-value");
+  const toUserSelectWrap = document.getElementById("to-user-select-wrap");
+  const toUserLockedWrap = document.getElementById("to-user-locked-wrap");
+  const throughUserSelectWrap = document.getElementById("through-user-select-wrap");
+  const throughUserLockedWrap = document.getElementById("through-user-locked-wrap");
+  const toUserSelect = document.getElementById("id_to_user");
+  const throughUserSelect = document.getElementById("id_through_user");
+
+  async function toggleMemoTypeFields() {
+    if (!memoTypeSelect) return;
+
+    const directorateField = document.getElementById("directorate_display");
+    const selectedFilingPathField = document.getElementById("selected_filing_path");
+    const hiddenFilingInputLocal = document.getElementById("id_filing_index");
+
+    const selectedText = memoTypeSelect.options[memoTypeSelect.selectedIndex]
+      ? memoTypeSelect.options[memoTypeSelect.selectedIndex].text.trim().toLowerCase()
+      : "";
+
+    const selectedValue = memoTypeSelect.value;
+
+    const isFinanceRoutedMemo =
+      selectedText === "request payment" ||
+      selectedText === "request for payment" ||
+      selectedText === "request advance salary" ||
+      selectedText === "advance salary" ||
+      selectedValue === "PAYMENT_REQUEST" ||
+      selectedValue === "ADVANCE_SALARY";
+
+    const isInformativeMemo =
+      selectedText === "informative memo" ||
+      selectedValue === "INFORMATIVE";
+
+    const isProcurementRequest =
+      selectedText === "request purchase of goods/services" ||
+      selectedText === "request for purchase of goods/services" ||
+      selectedValue === "PROCUREMENT_REQUEST";
+
+    if (amountLabel) amountLabel.style.display = isFinanceRoutedMemo ? "" : "none";
+    if (amountValue) amountValue.style.display = isFinanceRoutedMemo ? "" : "none";
+
+    if (estimatedLabel) estimatedLabel.style.display = isProcurementRequest ? "" : "none";
+    if (estimatedValue) estimatedValue.style.display = isProcurementRequest ? "" : "none";
+
+    if (expenseGroupLabel) expenseGroupLabel.style.display = isInformativeMemo ? "none" : "";
+    if (expenseGroupValue) expenseGroupValue.style.display = isInformativeMemo ? "none" : "";
+    if (expenseItemLabel) expenseItemLabel.style.display = isInformativeMemo ? "none" : "";
+    if (expenseItemValue) expenseItemValue.style.display = isInformativeMemo ? "none" : "";
+    if (budgetStatusLabel) budgetStatusLabel.style.display = isInformativeMemo ? "none" : "";
+    if (budgetStatusValue) budgetStatusValue.style.display = isInformativeMemo ? "none" : "";
+
+    const lockToCEO = !isInformativeMemo;
+
+    if (toUserSelectWrap) toUserSelectWrap.style.display = lockToCEO ? "none" : "";
+    if (toUserLockedWrap) toUserLockedWrap.style.display = lockToCEO ? "" : "none";
+
+    if (throughUserSelectWrap) throughUserSelectWrap.style.display = isFinanceRoutedMemo ? "none" : "";
+    if (throughUserLockedWrap) throughUserLockedWrap.style.display = isFinanceRoutedMemo ? "" : "none";
+
+    if (toUserSelect) toUserSelect.disabled = lockToCEO;
+    if (throughUserSelect) throughUserSelect.disabled = isFinanceRoutedMemo;    
+
+    if (isFinanceRoutedMemo) {
+      activeRootId = financeRootId;
+      activeRootPath = financeRootPath;
+
+      if (directorateField) directorateField.value = financeRootPath;
+      if (selectedFilingPathField) selectedFilingPathField.value = financeRootPath;
+      if (hiddenFilingInputLocal) hiddenFilingInputLocal.value = financeRootId;
+
+      resetLevel(0);
+      await loadChildren(financeRootId, 0);
+      updateSelectedPath();
+    } else {
+      activeRootId = departmentRootId;
+      activeRootPath = departmentRootPath;
+
+      if (directorateField) directorateField.value = departmentRootPath;
+      if (selectedFilingPathField) selectedFilingPathField.value = departmentRootPath;
+      if (hiddenFilingInputLocal) hiddenFilingInputLocal.value = departmentRootId;
+
+      resetLevel(0);
+      await loadChildren(departmentRootId, 0);
+      updateSelectedPath();
+    }
+
+  }
+
+  if (memoTypeSelect) {
+    memoTypeSelect.addEventListener("change", toggleMemoTypeFields);
+    toggleMemoTypeFields();
+  }
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const container = document.getElementById("dspace-link-builder");
+    const addBtn = document.getElementById("add-more-dspace-links");
+    const hiddenInputsBox = document.getElementById("supporting-doc-hidden-inputs");
+    const selectedBox = document.getElementById("selected-dspace-documents");
+
+    if (!container || !addBtn || !hiddenInputsBox || !selectedBox) return;
+
+    let selectedDocuments = [];
+
+    function syncHiddenInputs() {
+        hiddenInputsBox.innerHTML = "";
+
+        selectedDocuments.forEach((doc) => {
+            const url = document.createElement("input");
+            url.type = "hidden";
+            url.name = "supporting_document_urls";
+            url.value = doc.url || "";
+            hiddenInputsBox.appendChild(url);
+
+            const title = document.createElement("input");
+            title.type = "hidden";
+            title.name = "supporting_document_titles";
+            title.value = doc.title || "";
+            hiddenInputsBox.appendChild(title);
+
+            const handle = document.createElement("input");
+            handle.type = "hidden";
+            handle.name = "supporting_document_handles";
+            handle.value = doc.handle || "";
+            hiddenInputsBox.appendChild(handle);
+        });
+    }
+
+    function renderSelected() {
+        if (selectedDocuments.length === 0) {
+            selectedBox.innerHTML = '<div class="form-help">No documents attached yet.</div>';
+            return;
+        }
+
+        selectedBox.innerHTML = selectedDocuments.map((doc, i) => `
+            <div style="border:1px solid #dbe4ee; border-radius:8px; padding:10px; margin-bottom:8px;">
+                <strong>${doc.title}</strong><br>
+                <span style="font-size:12px;color:#2563eb;">${doc.url}</span><br>
+                <button type="button" class="btn btn-sm btn-outline-danger remove-doc" data-index="${i}">
+                    Remove
+                </button>
+            </div>
+        `).join("");
+
+        document.querySelectorAll(".remove-doc").forEach(btn => {
+            btn.addEventListener("click", function () {
+                const i = parseInt(this.dataset.index);
+                selectedDocuments.splice(i, 1);
+                renderSelected();
+                syncHiddenInputs();
+            });
+        });
+    }
+
+    function addDocument(doc) {
+        if (!doc.url) return;
+
+        const exists = selectedDocuments.some(d => d.url === doc.url);
+        if (exists) return;
+
+        selectedDocuments.push(doc);
+        renderSelected();
+        syncHiddenInputs();
+    }
+
+    function attachSearchBehavior(row) {
+        const input = row.querySelector(".dspace-search-input");
+        const resultsBox = row.querySelector(".dspace-results");
+
+        let timer = null;
+
+        input.addEventListener("input", function () {
+            const query = input.value;
+
+            clearTimeout(timer);
+
+            timer = setTimeout(async () => {
+                if (!query || query.length < 2) {
+                    resultsBox.innerHTML = "";
+                    return;
+                }
+
+                resultsBox.innerHTML = "Searching…";
+
+                try {
+                    const response = await fetch(`{% url 'memo:dspace_search' %}?q=${encodeURIComponent(query)}`);
+                    const data = await response.json();
+
+                    if (!data.results || data.results.length === 0) {
+                        resultsBox.innerHTML = "No results";
+                        return;
+                    }
+
+                    resultsBox.innerHTML = data.results.map(item => `
+                        <div style="border-bottom:1px solid #eee;padding:6px 0;">
+                            <strong>${item.title || "Untitled"}</strong><br>
+                            <button type="button" class="btn btn-sm btn-outline-primary pick-doc"
+                                data-title="${(item.title || "").replace(/"/g,'&quot;')}"
+                                data-url="${(item.url || "").replace(/"/g,'&quot;')}"
+                                data-handle="${(item.handle || "").replace(/"/g,'&quot;')}">
+                                Attach
+                            </button>
+                        </div>
+                    `).join("");
+
+                    resultsBox.querySelectorAll(".pick-doc").forEach(btn => {
+                        btn.addEventListener("click", function () {
+                            addDocument({
+                                title: this.dataset.title,
+                                url: this.dataset.url,
+                                handle: this.dataset.handle
+                            });
+
+                            resultsBox.innerHTML = '<span style="color:green;">Added</span>';
+                        });
+                    });
+
+                } catch (e) {
+                    resultsBox.innerHTML = "Error searching DSpace";
+                }
+
+            }, 400);
+        });
+    }
+
+    function createNewRow() {
+        const row = document.createElement("div");
+        row.className = "dspace-link-row";
+        row.style = "border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-bottom:10px; background:#fafafa;";
+
+        row.innerHTML = `
+            <input type="text" class="form-control dspace-search-input" placeholder="Search MERA Registry documents">
+            <div class="dspace-results mt-2"></div>
+        `;
+
+        container.appendChild(row);
+        attachSearchBehavior(row);
+    }
+
+    // initialize first row
+    attachSearchBehavior(container.querySelector(".dspace-link-row"));
+
+    // add more rows
+    addBtn.addEventListener("click", createNewRow);
+
+    renderSelected();
+    syncHiddenInputs();
+});
+</script>
+
+{% endblock %}

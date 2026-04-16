@@ -1,0 +1,107 @@
+{% extends "core/base_internal.html" %}
+
+{% block title %}HR/Admin Management | MERA MIS{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="h1">HR/Admin Management</h1>
+    <p class="muted">Manage HR/Admin transport profiles, vehicles, drivers, routes, and transport defaults.</p>
+  </div>
+</div>
+
+<section class="two-col">
+  <div class="card">
+    <div class="card-title">Transport Actions</div>
+    {% if transport_actions %}
+      <div class="quick-links">
+        {% for item in transport_actions %}
+          <a class="ql" href="{% url 'travel:detail' item.id %}">
+            {{ item.reference }} — {{ item.purpose_of_travel|truncatechars:60 }}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        No travel requests currently require transport attention.
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Transport Actioned</div>
+    {% if transport_actioned %}
+      <div class="quick-links">
+        {% for item in transport_actioned %}
+          <a class="ql" href="{% url 'travel:detail' item.id %}">
+            {{ item.reference }} — {{ item.purpose_of_travel|truncatechars:60 }}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        No transport items have been actioned yet.
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <div class="card-title">Employee Profiles</div>
+    <div class="metric">{{ total_profiles }}</div>
+    <div class="muted">Staff transport records</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Vehicles</div>
+    <div class="metric">{{ total_vehicles }}</div>
+    <div class="muted">{{ active_vehicles }} active vehicles</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Pool Cars</div>
+    <div class="metric">{{ pool_vehicles }}</div>
+    <div class="muted">Available for shared travel</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Company Cars</div>
+    <div class="metric">{{ company_cars }}</div>
+    <div class="muted">Assigned to individuals</div>
+  </div>
+</section>
+
+<section class="two-col">
+  <div class="card">
+    <div class="card-title">HR/Admin Management Areas</div>
+    <div class="quick-links">
+      <a class="ql" href="{% url 'transport:vehicles' %}">Vehicle Management</a>
+      <a class="ql" href="{% url 'transport:drivers' %}">Driver Management</a>
+      <a class="ql" href="{% url 'transport:defaults' %}">Transport & Accommodation Defaults</a>
+      <a class="ql" href="{% url 'transport:destinations' %}">Destinations</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Transport Defaults Snapshot</div>
+    <div class="empty" style="text-align:left;">
+      <div><strong>Grades:</strong> {{ total_grades }}</div>
+      <div><strong>Destinations:</strong> {{ total_destinations }}</div>
+      <div><strong>Route Distances:</strong> {{ total_route_distances }}</div>
+      <br>
+      {% for item in fuel_settings %}
+        <div><strong>{{ item.get_fuel_type_display }}:</strong> {{ item.litres_per_km }} L/km</div>
+      {% empty %}
+        <div class="muted">No fuel settings configured yet.</div>
+      {% endfor %}
+      <br>
+      {% for item in transport_settings %}
+        <div><strong>{{ item.key }}:</strong> {{ item.value }}</div>
+      {% empty %}
+        <div class="muted">No transport settings configured yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
